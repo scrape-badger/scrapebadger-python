@@ -65,33 +65,33 @@ class TestAuthenticationError:
 
 
 class TestRateLimitError:
-    """Tests for RateLimitError."""
+    """Tests for RateLimitError (the account's max concurrency)."""
 
     def test_default_values(self) -> None:
         """Test default error values."""
         error = RateLimitError()
-        assert "Rate limit exceeded" in str(error)
+        assert "Too many concurrent requests" in str(error)
         assert error.status_code == 429
-        assert error.limit is None
-        assert error.remaining is None
-        assert error.reset_at is None
-        assert error.retry_after is None
-        assert error.tier is None
+        assert error.max_concurrency is None
+        assert error.concurrent_requests is None
+        assert error.retry_after == 1
 
-    def test_with_rate_limit_info(self) -> None:
-        """Test error with rate limit info."""
-        error = RateLimitError(
-            limit=300,
-            remaining=0,
-            reset_at=1703123456,
-            retry_after=45,
-            tier="basic",
-        )
-        assert error.limit == 300
-        assert error.remaining == 0
-        assert error.reset_at == 1703123456
-        assert error.retry_after == 45
-        assert error.tier == "basic"
+    def test_with_concurrency_info(self) -> None:
+        """Test error with concurrency info."""
+        error = RateLimitError(max_concurrency=5, concurrent_requests=5, retry_after=2)
+        assert error.max_concurrency == 5
+        assert error.concurrent_requests == 5
+        assert error.retry_after == 2
+
+    def test_old_rate_limit_attributes_are_gone(self) -> None:
+        """The per-minute fields were removed with the tiers (SCR-736)."""
+        error = RateLimitError()
+        for name in ("limit", "remaining", "reset_at", "tier"):
+            assert not hasattr(error, name)
+
+    def test_inheritance(self) -> None:
+        """Existing ``except ScrapeBadgerError`` handlers still catch it."""
+        assert isinstance(RateLimitError(), ScrapeBadgerError)
 
 
 class TestInsufficientCreditsError:

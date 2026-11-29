@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.84.0] - 2026-11-29
+
+ScrapeBadger replaced rate-limit tiers and per-minute limits with one number per account: **max concurrency**, how many requests the account may run at the same time across all of its API keys. There is no per-minute limit any more. (SCR-736)
+
+### Breaking
+- **`RateLimitError` describes the concurrency limit.** The class name and import are unchanged, and every 429 still raises it. New attributes: `max_concurrency` and `concurrent_requests` (ints from the 429 body, `None` when the body has none; `max_concurrency` is 1 for an agent trial key's `trial_concurrency` 429). `retry_after` is now always a number of seconds from the `Retry-After` header and defaults to 1 (was 60) when the header is missing or malformed. Removed: `limit`, `remaining`, `reset_at` and `tier`; code that reads them gets `AttributeError`. The keyword arguments of the constructor changed the same way.
+- **Pagination no longer throttles.** The `*_all` iterators read `X-RateLimit-*` headers and slowed down near the limit; the API no longer sends those headers, so the throttling and its "Rate limit: ... throttling pagination" warning are gone. Pages are still fetched one at a time, with the same cursor, `max_pages` and `max_items` handling.
+- **`account.get_account_info()`** (raw dict) no longer has `tier` or `rate_limit_per_minute`. It has `max_concurrency` (the account's limit) and `concurrent_requests` (its requests running right now, not counting this one).
+
+### Changed
+- The API's 429 for the limit is `{"error": "concurrency_limit_exceeded", "detail": ..., "max_concurrency": N, "concurrent_requests": N}` with `Retry-After: 1`. Successful responses carry `X-Concurrency-Limit` and `X-Concurrency-Remaining` instead of `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` and `X-Api-Tier`.
+- **A concurrency 429 is retried automatically.** `concurrency_limit_exceeded` and `trial_concurrency` are refused before the call runs or bills, so the SDK waits for a slot (`Retry-After`, then 2, 4, 8, at most 10 s) and retries, up to `max_retries`. Other 429s (e.g. the zero-credit throttle) still raise straight away; `retry_on_status` is unchanged.
+- README: "Rate Limit Aware Pagination" is replaced by a "Concurrency" section (checking the limit, staying under it with a semaphore, handling the 429).
+
 ## [0.83.1] - 2026-11-26
 
 ### Changed

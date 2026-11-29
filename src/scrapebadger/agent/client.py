@@ -119,7 +119,8 @@ class AgentClient:
     ) -> FeedbackReceipt:
         """Send feedback (an API or field you needed and couldn't find) or a bug report.
 
-        Free, never billed; rate limited per key (429 when over the limit).
+        Free, never billed. Counts toward your account's max concurrency, and each
+        key may send only so many reports per hour (429 when over either).
 
         Args:
             summary: One-line summary, 3-200 characters.

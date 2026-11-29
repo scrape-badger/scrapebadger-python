@@ -55,8 +55,11 @@ if TYPE_CHECKING:
 
 T = TypeVar("T")
 
+# 429 bodies that mean "every concurrency slot is in use": retried by default.
+_CONCURRENCY_ERRORS = frozenset({"concurrency_limit_exceeded", "trial_concurrency"})
+
 # User agent for SDK requests
-SDK_VERSION = "0.83.1"
+SDK_VERSION = "0.84.0"
 USER_AGENT = f"scrapebadger-python/{SDK_VERSION}"
 
 
@@ -77,6 +80,13 @@ def _retry_after_seconds(response: httpx.Response, default: int) -> int:
     except (OverflowError, TypeError, ValueError):
         pass
     return default
+
+
+def _int_or_none(value: Any) -> int | None:
+    """An integer field of an error body, or None when it is missing or not an integer."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    return value
 
 
 class BaseClient:
@@ -209,15 +219,16 @@ class BaseClient:
             raise ValidationError(message, status_code, data)
 
         if status_code == 429:
+            max_concurrency = _int_or_none(data.get("max_concurrency"))
+            if max_concurrency is None and data.get("error") == "trial_concurrency":
+                max_concurrency = 1  # agent trial keys run one call at a time
             raise RateLimitError(
                 message,
                 status_code,
                 data,
-                limit=data.get("limit"),
-                remaining=data.get("remaining"),
-                reset_at=data.get("reset_at"),
-                retry_after=_retry_after_seconds(response, default=60),
-                tier=data.get("tier"),
+                max_concurrency=max_concurrency,
+                concurrent_requests=_int_or_none(data.get("concurrent_requests")),
+                retry_after=_retry_after_seconds(response, default=1),
             )
 
         if status_code >= 500:
@@ -316,17 +327,31 @@ class BaseClient:
                     replayed = (
                         response.headers.get("Idempotent-Replayed", "").strip().lower() == "true"
                     )
+                    # A concurrency 429 is refused before anything runs or bills,
+                    # so it is always safe to retry once a slot frees up.
+                    concurrency_full = (
+                        response.status_code == 429 and data.get("error") in _CONCURRENCY_ERRORS
+                    )
                     # Don't retry client errors (except specific status codes)
                     if (
                         not retry_status
                         or replayed
-                        or response.status_code not in self._config.retry_on_status
+                        or (
+                            response.status_code not in self._config.retry_on_status
+                            and not concurrency_full
+                        )
                     ):
                         self._handle_error_response(response, data)
 
                     # Retry on configured status codes
                     if attempt < self._config.max_retries:
-                        delay = max(2**attempt, _retry_after_seconds(response, default=0))
+                        if concurrency_full:
+                            # Slots free as requests finish: poll briskly, not 2**n.
+                            delay = max(
+                                _retry_after_seconds(response, default=1), min(2**attempt, 10)
+                            )
+                        else:
+                            delay = max(2**attempt, _retry_after_seconds(response, default=0))
                         logger.warning(
                             "⚠ %s %s — retrying in %ss (attempt %d/%d)",
                             response.status_code,
@@ -495,8 +520,8 @@ class BaseClient:
 
         Returns:
             A (data, headers) tuple. ``data`` is the parsed JSON response;
-            ``headers`` is a plain dict of response header name → value strings
-            (e.g. ``{"X-RateLimit-Remaining": "250", ...}``).
+            ``headers`` is a plain dict of response header name → value strings,
+            with lowercase names (e.g. ``{"x-concurrency-remaining": "4", ...}``).
         """
         return await self._request_with_retry("GET", path, params=params)
 

@@ -8,7 +8,7 @@ Example:
     try:
         tweets = await client.twitter.tweets.get_by_id("123456")
     except RateLimitError as e:
-        print(f"Rate limited. Retry after: {e.retry_after}s")
+        print(f"Too many concurrent requests. Retry after: {e.retry_after}s")
     except AuthenticationError:
         print("Invalid API key")
     except ScrapeBadgerError as e:
@@ -128,43 +128,53 @@ class IPNotAllowedError(PermissionDeniedError):
 
 
 class RateLimitError(ScrapeBadgerError):
-    """Raised when rate limit is exceeded.
+    """Raised for a 429: usually the account is already at its max concurrency.
+
+    Every account has a max concurrency: how many requests it may have in
+    flight at the same time, across all of its API keys. A request over that
+    number is refused with ``429`` (``error: "concurrency_limit_exceeded"``)
+    before it runs, so it is not charged; retry it as soon as one of your
+    running requests finishes. Agent trial keys run one call at a time and
+    answer ``429`` (``error: "trial_concurrency"``) the same way. Other 429s
+    (e.g. ``error: "rate_limited"`` from an endpoint's own cap) raise this
+    too; ``response_data["error"]`` tells them apart.
+
+    The SDK does not retry a 429 by itself. Keep the number of requests you
+    send at once under ``max_concurrency`` (see the README's "Concurrency"
+    section), or wait ``retry_after`` seconds and try again.
 
     Attributes:
-        limit: Maximum requests allowed per minute.
-        remaining: Requests remaining in current window.
-        reset_at: Unix timestamp when the rate limit resets.
-        retry_after: Seconds until the rate limit resets.
-        tier: The user's current rate limit tier.
+        max_concurrency: How many requests the account may run at once, or
+            None when the response did not say (1 for an agent trial key).
+        concurrent_requests: How many of its requests were running when this
+            one was refused, or None when the response did not say.
+        retry_after: Seconds to wait before retrying, from the ``Retry-After``
+            header (1 when the header is missing or malformed).
 
     Example:
         ```python
         try:
             tweets = await client.twitter.tweets.search("python")
         except RateLimitError as e:
-            print(f"Rate limited. Wait {e.retry_after} seconds.")
+            print(f"{e.concurrent_requests}/{e.max_concurrency} requests running")
             await asyncio.sleep(e.retry_after)
         ```
     """
 
     def __init__(
         self,
-        message: str = "Rate limit exceeded",
+        message: str = "Too many concurrent requests",
         status_code: int = 429,
         response_data: dict[str, Any] | None = None,
         *,
-        limit: int | None = None,
-        remaining: int | None = None,
-        reset_at: int | None = None,
-        retry_after: int | None = None,
-        tier: str | None = None,
+        max_concurrency: int | None = None,
+        concurrent_requests: int | None = None,
+        retry_after: float = 1,
     ) -> None:
         super().__init__(message, status_code, response_data)
-        self.limit = limit
-        self.remaining = remaining
-        self.reset_at = reset_at
+        self.max_concurrency = max_concurrency
+        self.concurrent_requests = concurrent_requests
         self.retry_after = retry_after
-        self.tier = tier
 
 
 class InsufficientCreditsError(ScrapeBadgerError):
