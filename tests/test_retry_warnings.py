@@ -166,7 +166,7 @@ class TestRetryAfter:
 
     @pytest.mark.parametrize(
         ("value", "expected"),
-        [("5", 5), ("0", 0), (formatdate(1_800_000_005, usegmt=True), 5), ("invalid", 60)],
+        [("5", 5), ("0", 0), (formatdate(1_800_000_005, usegmt=True), 5), ("invalid", 1)],
     )
     async def test_429_keeps_rate_limit_error_without_automatic_retry(
         self, config_one_retry: ClientConfig, value: str, expected: int
@@ -186,6 +186,104 @@ class TestRetryAfter:
         assert error.value.retry_after == expected
         assert request.await_count == 1
         sleep.assert_not_awaited()
+
+    async def test_429_concurrency_limit_body_is_parsed(
+        self, config_one_retry: ClientConfig
+    ) -> None:
+        body = {
+            "error": "concurrency_limit_exceeded",
+            "detail": "Too many concurrent requests: this account allows 5 at a time and 5 "
+            "are already running.",
+            "max_concurrency": 5,
+            "concurrent_requests": 5,
+        }
+        response = httpx.Response(
+            429,
+            json=body,
+            headers={
+                "Retry-After": "1",
+                "X-Concurrency-Limit": "5",
+                "X-Concurrency-Remaining": "0",
+            },
+        )
+        async with BaseClient(config_one_retry) as client:
+            with (
+                patch.object(client, "_execute_request", return_value=response) as request,
+                patch("scrapebadger._internal.client.asyncio.sleep") as sleep,
+                pytest.raises(RateLimitError) as error,
+            ):
+                await client.get("/v1/test")
+        assert error.value.status_code == 429
+        assert error.value.max_concurrency == 5
+        assert error.value.concurrent_requests == 5
+        assert error.value.retry_after == 1
+        assert error.value.message.startswith("Too many concurrent requests: this account")
+        assert error.value.response_data["error"] == "concurrency_limit_exceeded"
+        # Refused before it ran, so it is retried (config_one_retry: one retry).
+        assert request.await_count == 2
+        assert sleep.await_args_list == [call(1)]
+
+    async def test_429_concurrency_limit_recovers_when_a_slot_frees(
+        self, config_default: ClientConfig
+    ) -> None:
+        full = httpx.Response(
+            429,
+            json={"error": "concurrency_limit_exceeded", "max_concurrency": 1},
+            headers={"Retry-After": "1"},
+        )
+        ok = httpx.Response(200, json={"ok": True})
+        async with BaseClient(config_default) as client:
+            with (
+                patch.object(client, "_execute_request", side_effect=[full] * 5 + [ok]),
+                patch("scrapebadger._internal.client.asyncio.sleep") as sleep,
+            ):
+                assert await client.get("/v1/test") == {"ok": True}
+        # Backoff grows but is capped at 10 s: a slot frees when any request ends.
+        assert sleep.await_args_list == [call(1), call(2), call(4), call(8), call(10)]
+
+    async def test_429_trial_concurrency_is_a_rate_limit_error(
+        self, config_one_retry: ClientConfig
+    ) -> None:
+        response = httpx.Response(
+            429,
+            json={
+                "error": "trial_concurrency",
+                "detail": "Trial keys run one call at a time. Wait for the previous call.",
+            },
+            headers={"Retry-After": "2"},
+        )
+        async with BaseClient(config_one_retry) as client:
+            with (
+                patch.object(client, "_execute_request", return_value=response),
+                pytest.raises(RateLimitError) as error,
+            ):
+                await client.get("/v1/test")
+        assert error.value.max_concurrency == 1
+        assert error.value.concurrent_requests is None
+        assert error.value.retry_after == 2
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {},
+            {"error": "rate_limited", "detail": "Too many reports from this key"},
+            {"error": "concurrency_limit_exceeded", "max_concurrency": "5"},
+            {"error": "concurrency_limit_exceeded", "max_concurrency": True},
+        ],
+    )
+    async def test_429_without_usable_concurrency_fields(
+        self, config_one_retry: ClientConfig, body: dict[str, object]
+    ) -> None:
+        response = httpx.Response(429, json=body)
+        async with BaseClient(config_one_retry) as client:
+            with (
+                patch.object(client, "_execute_request", return_value=response),
+                pytest.raises(RateLimitError) as error,
+            ):
+                await client.get("/v1/test")
+        assert error.value.max_concurrency is None
+        assert error.value.concurrent_requests is None
+        assert error.value.retry_after == 1
 
 
 class TestRetryWarningLogging:
@@ -456,9 +554,8 @@ class TestRetryWarningLogging:
         """get_with_headers returns a (data, headers) tuple."""
         resp_headers = httpx.Headers(
             {
-                "X-RateLimit-Limit": "300",
-                "X-RateLimit-Remaining": "250",
-                "X-RateLimit-Reset": "1700000060",
+                "X-Concurrency-Limit": "5",
+                "X-Concurrency-Remaining": "4",
                 "Content-Type": "application/json",
             }
         )
@@ -477,9 +574,8 @@ class TestRetryWarningLogging:
 
         assert data == {"data": []}
         # httpx.Headers normalises names to lowercase when converted to a plain dict
-        assert headers["x-ratelimit-limit"] == "300"
-        assert headers["x-ratelimit-remaining"] == "250"
-        assert headers["x-ratelimit-reset"] == "1700000060"
+        assert headers["x-concurrency-limit"] == "5"
+        assert headers["x-concurrency-remaining"] == "4"
 
     async def test_get_with_headers_warning_on_5xx_retry(
         self,

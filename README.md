@@ -20,7 +20,7 @@ The official Python SDK for [ScrapeBadger](https://scrapebadger.com) - async web
 
 - **Async-first** - Built with `asyncio` for high-performance concurrent scraping
 - **Type-safe** - Full type hints and Pydantic models for all responses
-- **Automatic pagination** - Iterator methods with smart rate limit handling
+- **Automatic pagination** - Iterator methods that follow cursors for you
 - **Resilient retries** - Exponential backoff on transient errors
 - **Async requests and webhooks** - Submit any slow call, poll or `wait` for it, or take a signed webhook; idempotency keys make re-submits safe
 - **37+ Twitter endpoints** - Tweets, users, lists, communities, trends, geo, real-time streams
@@ -243,8 +243,8 @@ async with ScrapeBadger(api_key="your-key") as client:
     except AuthenticationError:
         print("Invalid API key")
     except RateLimitError as e:
-        print(f"Rate limited. Retry after {e.retry_after} seconds")
-        print(f"Limit: {e.limit}, Remaining: {e.remaining}")
+        print(f"Too many concurrent requests. Retry after {e.retry_after} seconds")
+        print(f"Running: {e.concurrent_requests} of {e.max_concurrency}")
     except InsufficientCreditsError:
         print("Out of credits! Purchase more at scrapebadger.com")
     except NotFoundError:
@@ -311,20 +311,66 @@ import logging
 logging.basicConfig(level=logging.WARNING)
 ```
 
-### Rate Limit Aware Pagination
+### Concurrency
 
-When using `*_all` pagination methods, the SDK reads `X-RateLimit-Remaining` and
-`X-RateLimit-Reset` headers from each response. When remaining requests drop below
-20% of your tier's limit, pagination automatically slows down to spread requests
-across the remaining window — preventing 429 errors. A warning is logged when
-throttling activates:
+Every ScrapeBadger account has a **max concurrency**: how many requests it can
+have running at the same time, across all of its API keys. There is no
+per-minute limit; send as many requests as you like, as long as no more than
+`max_concurrency` are in flight at once. Your plan sets the number, see
+[pricing](https://scrapebadger.com/pricing).
 
+Check it with the account endpoint (free):
+
+```python
+info = await client.account.get_account_info()
+print(info["max_concurrency"])      # requests the account may run at once
+print(info["concurrent_requests"])  # running right now, not counting this call
 ```
-⚠ Rate limit: 25/300 remaining (resets in 42s), throttling pagination to ~0.6 req/s
+
+To stay under it, cap your own in-flight calls, for example with a semaphore:
+
+```python
+import asyncio
+
+from scrapebadger import ScrapeBadger
+
+async with ScrapeBadger(api_key="your-key") as client:
+    info = await client.account.get_account_info()
+    slots = asyncio.Semaphore(info["max_concurrency"])
+
+    async def fetch(username: str):
+        async with slots:
+            return await client.twitter.users.get_by_username(username)
+
+    users = await asyncio.gather(*(fetch(u) for u in ["elonmusk", "nasa", "github"]))
 ```
 
-This works transparently with all tier levels (Free: 60/min, Basic: 300/min,
-Pro: 1000/min, Enterprise: 5000/min).
+The limit counts every request of the account, whichever key, process or
+machine sends it, so split the number between workers that share an account.
+The `*_all` iterators fetch one page at a time and hold one slot. An async
+request (`client.requests.submit`) holds its slot until the call finishes;
+polling it does not take one.
+
+A request over the limit is refused before it runs, so it is not charged. The
+API answers `429` with `Retry-After: 1`:
+
+```json
+{
+  "error": "concurrency_limit_exceeded",
+  "detail": "Too many concurrent requests: ...",
+  "max_concurrency": 5,
+  "concurrent_requests": 5
+}
+```
+
+The SDK retries this 429 by itself: it waits `Retry-After`, then 2, 4, 8 and at
+most 10 seconds between attempts, up to `max_retries` (10 by default). Only when
+the retries run out does it raise `RateLimitError`, with `max_concurrency`,
+`concurrent_requests` and `retry_after` (seconds). Capping your own in-flight
+calls as above avoids the wait altogether.
+
+Successful responses carry `X-Concurrency-Limit` (your max concurrency) and
+`X-Concurrency-Remaining` (free slots once this request started).
 
 ## Development
 

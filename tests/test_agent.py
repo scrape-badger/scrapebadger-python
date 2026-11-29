@@ -254,7 +254,7 @@ class TestRequests:
                             "accepted": False,
                             "status": 429,
                             "request_id": "r-1",
-                            "error": {"detail": "Rate limit exceeded"},
+                            "error": {"detail": "Too many concurrent requests"},
                         },
                     ],
                 },

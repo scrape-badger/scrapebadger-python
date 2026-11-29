@@ -36,12 +36,9 @@ async def test_advanced_search_all_delegates_to_search_all(
     tweets_client: TweetsClient,
 ) -> None:
     page: dict[str, Any] = {"data": [{"id": "1"}, {"id": "2"}]}
-    headers: dict[str, str] = {}
-    tweets_client._client.get_with_headers = AsyncMock(return_value=(page, headers))  # type: ignore[method-assign]
+    tweets_client._client.get = AsyncMock(return_value=page)  # type: ignore[method-assign]
 
     ids = [t.id async for t in tweets_client.advanced_search_all("python")]
 
     assert ids == ["1", "2"]
-    assert tweets_client._client.get_with_headers.call_args[0][0] == (
-        "/v1/twitter/tweets/advanced_search"
-    )
+    assert tweets_client._client.get.call_args[0][0] == ("/v1/twitter/tweets/advanced_search")
