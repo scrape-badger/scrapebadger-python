@@ -32,12 +32,21 @@ ORGANIC_RESULT: dict[str, Any] = {
     "thumbnail": "https://t9.baidu.com/it/u=1053246899,2367519289",
     "tpl": "www_index",
 }
+CARD: dict[str, Any] = {
+    "position": 4,
+    "type": "sg_kg_entity_san",
+    "title": "咖啡机 - 百度百科",
+    "url": "https://baike.baidu.com/item/%E5%92%96%E5%95%A1%E6%9C%BA/1054960",
+    "baidu_url": "http://www.baidu.com/link?url=WlGObndkGGpxDKmR",
+    "snippet": "咖啡机是一种通过电子技术实现自动控制的咖啡冲泡设备",
+}
 SEARCH_RESPONSE: dict[str, Any] = {
     "query": "咖啡机",
     "page": 1,
     "num": 10,
     "total_results": 4_820_000,
     "results": [ORGANIC_RESULT],
+    "cards": [CARD],
     "related_searches": [{"query": "咖啡机厂家", "url": "https://www.baidu.com/s?wd=%E5%92%96"}],
     "url": "https://www.baidu.com/s?wd=%E5%92%96%E5%95%A1%E6%9C%BA&ie=utf-8",
 }
@@ -190,10 +199,13 @@ async def test_autocomplete_routes(baidu: BaiduClient, mock_base_client: MagicMo
 def test_search_response_keeps_every_field() -> None:
     parsed = SearchResponse.model_validate(SEARCH_RESPONSE)
 
-    assert parsed.model_dump(exclude={"results", "related_searches"}) == {
-        k: v for k, v in SEARCH_RESPONSE.items() if k not in {"results", "related_searches"}
+    assert parsed.model_dump(exclude={"results", "cards", "related_searches"}) == {
+        k: v
+        for k, v in SEARCH_RESPONSE.items()
+        if k not in {"results", "cards", "related_searches"}
     }
     assert parsed.results[0].model_dump() == ORGANIC_RESULT
+    assert parsed.cards[0].model_dump() == CARD
     assert parsed.related_searches[0].query == "咖啡机厂家"
 
 
@@ -235,3 +247,58 @@ def test_nullable_fields_default_to_none() -> None:
     assert parsed.related_searches == []
     assert parsed.results[0].url is None
     assert parsed.results[0].date_at is None
+
+
+# =============================================================================
+# Baidu's own cards (API of 2026-12-01)
+# =============================================================================
+
+
+def test_a_page_of_only_cards_has_cards_and_no_results() -> None:
+    """For a popular term Baidu fills page 1 with its own cards: `results` is empty."""
+    parsed = SearchResponse.model_validate(
+        {
+            "query": "咖啡",
+            "page": 1,
+            "num": 10,
+            "total_results": None,
+            "results": [],
+            "cards": [
+                CARD,
+                {
+                    "position": 2,
+                    "type": "new_baikan_index",
+                    "title": None,
+                    "url": None,
+                    "baidu_url": None,
+                    "snippet": "咖啡是以咖啡豆为原料经烘焙研磨制成的饮品",
+                },
+            ],
+            "related_searches": [],
+            "url": "https://www.baidu.com/s?wd=%E5%92%96%E5%95%A1&ie=utf-8",
+        }
+    )
+
+    assert parsed.results == []
+    assert [c.position for c in parsed.cards] == [4, 2]
+    assert parsed.cards[0].type == "sg_kg_entity_san"
+    assert parsed.cards[0].url is not None and parsed.cards[0].url.startswith(
+        "https://baike.baidu.com/"
+    )
+    # a card may be a summary only: no heading, no link
+    assert parsed.cards[1].title is None and parsed.cards[1].url is None
+    assert parsed.cards[1].snippet is not None
+
+
+def test_an_answer_without_cards_parses_to_an_empty_list() -> None:
+    """Answers from before the API listed cards have no `cards` key."""
+    answer = {k: v for k, v in SEARCH_RESPONSE.items() if k != "cards"}
+
+    assert SearchResponse.model_validate(answer).cards == []
+
+
+def test_card_is_exported() -> None:
+    import scrapebadger
+    from scrapebadger.baidu import Card
+
+    assert scrapebadger.BaiduCard is Card

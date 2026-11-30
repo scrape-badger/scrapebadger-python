@@ -91,7 +91,10 @@ class BaiduClient:
             time_to: Unix timestamp — only results published before this.
 
         Returns:
-            SearchResponse with organic results and Baidu's related searches.
+            SearchResponse with the organic results, Baidu's own cards
+            (``cards``: Baike, its AI answer, images, goods ...) and its
+            related searches. For a popular term the first page can be all
+            cards, with ``results`` empty.
 
         Raises:
             AuthenticationError: If the API key is invalid.
@@ -103,6 +106,9 @@ class BaiduClient:
             for r in results.results:
                 # r.url is the real destination, r.baidu_url the redirect
                 print(r.title, r.url, r.date_at)
+            for card in results.cards:
+                # card.position is Baidu's number for the place on the page
+                print(card.position, card.type, card.title, card.url)
             ```
         """
         params: dict[str, Any] = {
