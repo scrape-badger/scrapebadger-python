@@ -76,6 +76,18 @@ class CommunityTweetType(StrEnum):
     MEDIA = "Media"
 
 
+class CommunitySearchTweetType(StrEnum):
+    """Tab of the search of tweets across communities.
+
+    Attributes:
+        TOP: Tweets ranked by X.
+        LATEST: Most recent tweets first.
+    """
+
+    TOP = "Top"
+    LATEST = "Latest"
+
+
 # =============================================================================
 # Base Configuration
 # =============================================================================
@@ -408,6 +420,23 @@ class Tweet(_BaseModel):
             except ValueError:
                 return None
         return None
+
+
+class CommunityTweet(Tweet):
+    """A tweet found by a search across communities, with its community.
+
+    Everything a :class:`Tweet` has, plus the community the tweet was posted
+    in. Pass ``community_id`` to ``communities.get_detail`` or
+    ``communities.get_tweets``.
+
+    Attributes:
+        community_id: ID of the community the tweet was posted in. ``None`` for
+            the rare result X returns without a community.
+        community_name: Name of that community.
+    """
+
+    community_id: str | None = None
+    community_name: str | None = None
 
 
 class User(_BaseModel):

@@ -8,7 +8,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from scrapebadger._internal.pagination import PaginatedResponse, paginate
-from scrapebadger.twitter.models import Community, CommunityMember, CommunityTweetType, Tweet
+from scrapebadger.twitter.models import (
+    Community,
+    CommunityMember,
+    CommunitySearchTweetType,
+    CommunityTweet,
+    CommunityTweetType,
+    Tweet,
+)
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -289,6 +296,86 @@ class CommunitiesClient:
         )
         data = [Tweet.model_validate(item) for item in response.get("data", []) or []]
         return PaginatedResponse(data=data, next_cursor=response.get("next_cursor"))
+
+    async def search_tweets_across_communities(
+        self,
+        query: str,
+        *,
+        tweet_type: CommunitySearchTweetType = CommunitySearchTweetType.TOP,
+        count: int = 20,
+        cursor: str | None = None,
+    ) -> PaginatedResponse[CommunityTweet]:
+        """Search tweets posted in communities, across every community.
+
+        These are the Top and Latest tabs of X's community search page. Each
+        tweet names the community it was posted in (``community_id``,
+        ``community_name``), so a keyword leads to the communities that talk
+        about it. ``search`` finds communities by name; ``search_tweets``
+        searches inside one community.
+
+        Args:
+            query: Search query string.
+            tweet_type: Tab to read (TOP or LATEST).
+            count: Number of tweets to ask for (1-100). X decides the page
+                size, usually 10 to 25 tweets.
+            cursor: Pagination cursor: the ``next_cursor`` of the previous
+                response of the same query, unchanged.
+
+        Returns:
+            Paginated response containing tweets with their community.
+
+        Example:
+            ```python
+            from scrapebadger.twitter import CommunitySearchTweetType
+
+            page = await client.twitter.communities.search_tweets_across_communities(
+                "web scraping",
+                tweet_type=CommunitySearchTweetType.LATEST,
+            )
+            for tweet in page.data:
+                print(tweet.community_id, tweet.community_name, tweet.text)
+            ```
+        """
+        response = await self._client.get(
+            "/v1/twitter/communities/search_tweets",
+            params={
+                "query": query,
+                "tweet_type": tweet_type.value,
+                "count": count,
+                "cursor": cursor,
+            },
+        )
+        data = [CommunityTweet.model_validate(item) for item in response.get("data", []) or []]
+        return PaginatedResponse(data=data, next_cursor=response.get("next_cursor"))
+
+    async def search_tweets_across_communities_all(
+        self,
+        query: str,
+        *,
+        tweet_type: CommunitySearchTweetType = CommunitySearchTweetType.TOP,
+        max_pages: int | None = None,
+        max_items: int | None = None,
+    ) -> AsyncIterator[CommunityTweet]:
+        """Iterate through tweets found across communities with automatic pagination.
+
+        Args:
+            query: Search query string.
+            tweet_type: Tab to read (TOP or LATEST).
+            max_pages: Maximum number of pages to fetch.
+            max_items: Maximum number of tweets to yield.
+
+        Yields:
+            Tweets with the community each was posted in.
+        """
+        async for tweet in paginate(
+            self._client,
+            "/v1/twitter/communities/search_tweets",
+            {"query": query, "tweet_type": tweet_type.value},
+            CommunityTweet.model_validate,
+            max_pages=max_pages,
+            max_items=max_items,
+        ):
+            yield tweet
 
     async def get_timeline(
         self,
