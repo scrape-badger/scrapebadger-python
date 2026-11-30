@@ -112,6 +112,7 @@ from scrapebadger.apartments.models import SearchResult as ApartmentsSearchResul
 from scrapebadger.apartments.models import Unit as ApartmentsUnit
 from scrapebadger.baidu.client import BaiduClient
 from scrapebadger.baidu.models import AutocompleteResponse as BaiduAutocompleteResponse
+from scrapebadger.baidu.models import Card as BaiduCard
 from scrapebadger.baidu.models import ImageResult as BaiduImageResult
 from scrapebadger.baidu.models import ImagesResponse as BaiduImagesResponse
 from scrapebadger.baidu.models import NewsResponse as BaiduNewsResponse
@@ -1356,7 +1357,7 @@ from scrapebadger.zillow.models import (
     ZestimateHistoryPoint as ZillowZestimateHistoryPoint,
 )
 
-__version__ = "0.85.0"
+__version__ = "0.86.0"
 
 __all__ = [
     # TikTok core models
@@ -1393,6 +1394,7 @@ __all__ = [
     "AuthenticationError",
     # Baidu
     "BaiduAutocompleteResponse",
+    "BaiduCard",
     "BaiduClient",
     "BaiduImageResult",
     "BaiduImagesResponse",

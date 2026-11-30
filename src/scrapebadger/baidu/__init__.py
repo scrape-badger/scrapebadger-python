@@ -32,6 +32,7 @@ Example:
 from scrapebadger.baidu.client import BaiduClient
 from scrapebadger.baidu.models import (
     AutocompleteResponse,
+    Card,
     ImageResult,
     ImagesResponse,
     NewsResponse,
@@ -47,6 +48,8 @@ __all__ = [
     "AutocompleteResponse",
     # Client
     "BaiduClient",
+    # Baidu's own cards (web search)
+    "Card",
     # Images
     "ImageResult",
     "ImagesResponse",

@@ -73,6 +73,42 @@ class OrganicResult(_BaseModel):
     """Baidu's result template id, e.g. ``se_com_default``, ``www_index``."""
 
 
+class Card(_BaseModel):
+    """One of Baidu's own cards on a web SERP.
+
+    Baidu mixes its own cards (Baike, its AI answer, images, goods, notes, a
+    map, latest news ...) with the organic results, and for a popular term
+    they can fill the whole first page. Every card is read the same way,
+    whatever its template.
+    """
+
+    position: int | None = None
+    """Baidu's number for the card's place on the page. Organic results and
+    cards share this numbering (1-10 on page 1, 11-20 on page 2), so it is
+    **not** comparable with ``OrganicResult.position``, which is the rank
+    among the organic results only."""
+
+    type: str | None = None
+    """Baidu's template name for the card, as it is in the page, e.g.
+    ``bk_polysemy`` (Baike), ``new_baikan_index`` (the AI answer),
+    ``image_grid_san`` (images)."""
+
+    title: str | None = None
+    """The card's heading."""
+
+    url: str | None = None
+    """The real target URL when the page gives one, otherwise the same link
+    as ``baidu_url``."""
+
+    baidu_url: str | None = None
+    """The heading's own link, usually Baidu's ``baidu.com/link?url=...``
+    tracking redirect."""
+
+    snippet: str | None = None
+    """The card's summary text, when it has one. Lists and grids (images,
+    goods, notes) have none."""
+
+
 class RelatedSearch(_BaseModel):
     """One of Baidu's related-search suggestions."""
 
@@ -100,6 +136,10 @@ class SearchResponse(_BaseModel):
 
     results: list[OrganicResult] = Field(default_factory=list)
     """Organic results on this page."""
+
+    cards: list[Card] = Field(default_factory=list)
+    """Baidu's own cards on this page, in page order. For a popular term the
+    page can be all cards and ``results`` empty."""
 
     related_searches: list[RelatedSearch] = Field(default_factory=list)
     """Baidu's related-search suggestions."""
