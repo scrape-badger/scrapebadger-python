@@ -262,7 +262,7 @@ async with ScrapeBadger(api_key="your-key") as client:
         print(f"{job['title']} @ {job['company_name']} — {job['location']}")
 ```
 
-### Shopping (Search + Product Detail + Merchant URL Enrichment)
+### Shopping (Search + Seller Offers + Product Detail)
 
 ```python
 async with ScrapeBadger(api_key="your-key") as client:
@@ -277,23 +277,15 @@ async with ScrapeBadger(api_key="your-key") as client:
         print(f"{p['title']} — {p['price']['extracted']} from {p['source']} "
               f"({p['rating']}★, {p['reviews']})")
 
-    # Step 2: per-product merchant URL enrichment (billed per call)
-    # Google has removed direct merchant links from organic Shopping HTML.
-    # The click endpoint uses an "I'm Feeling Lucky" redirect (scoped to
-    # the card's source merchant via the site: operator) to materialize
-    # the real product page URL. Mirrors 
-    # immersive product link pattern.
+    # Step 2: full product detail with merchant offers. Pass the tile's
+    # gpcid plus the query that surfaced it.
     first = products["results"][0]
-    enriched = await client.google.shopping.click(
-        title=first["title"],
-        source=first["source"],     # scope: "site:walmart.com"
-        product_id=first["product_id"],
+    detail = await client.google.products.detail(
+        first["gpcid"], q="laptop", include_offers=True
     )
-    print("Merchant URL:", enriched["merchant_url"])
-    # https://www.walmart.com/ip/Lenovo-IdeaPad-5-16IRU9-...
 
-    # Get detailed product information + seller list
-    detail = await client.google.shopping.product(first["product_id"])
+    # Multi-seller prices by the tile's catalog_id.
+    offers = await client.google.shopping.offers(catalog_id=first["catalog_id"], gl="us")
 
     # Multi-seller prices by barcode (GTIN-8/UPC-A/EAN-13/GTIN-14).
     # Resolves the barcode to a product, then returns its Shopping offers.
@@ -421,7 +413,7 @@ look-alikes and lists the `variants` it searched.
 | `client.google.hotels` | Hotels: search, details |
 | `client.google.trends` | Trends: interest, regions, related, trending |
 | `client.google.jobs` | Job listings search |
-| `client.google.shopping` | Shopping: search, product, click enrichment |
+| `client.google.shopping` | Shopping: search, seller offers |
 | `client.google.patents` | Patents: search, detail |
 | `client.google.scholar` | Academic paper search |
 | `client.google.autocomplete` | Search suggestion lookup |
@@ -456,9 +448,7 @@ look-alikes and lists the `variants` it searched.
 | `trends` | `trending(*, geo)` | Real-time trending |
 | `jobs` | `search(q, *, location, gl, job_type, date_posted)` | Job listings |
 | `shopping` | `search(q, *, gl, min_price, max_price, sort_by)` | Product search |
-| `shopping` | `product(product_id, *, gl)` | Product detail + sellers |
-| `shopping` | `click(title, *, source, q, product_id, gl, hl)` | Merchant URL enrichment |
-| `shopping` | `offers(barcode, *, gl, hl)` | Multi-seller prices by barcode |
+| `shopping` | `offers(barcode, *, gl, hl, catalog_id)` | Multi-seller prices by barcode or catalog id |
 | `patents` | `search(q, *, page, num, sort, inventor, assignee)` | Patent search |
 | `patents` | `detail(patent_id)` | Patent document |
 | `scholar` | `search(q, *, hl, as_ylo, as_yhi, as_sdt, page, num)` | Academic papers |
@@ -486,7 +476,6 @@ All methods are async and return `dict[str, Any]` responses matching the documen
 | `ads/advertisers`, `ads/advertiser`, `ads/creative` | **15** |
 | `ads/search` | **25** |
 | `ads/advertisers` with `fuzzy=true` (billed as 3 lookups) | **45** |
-| `shopping/product`, `shopping/product/click` | **1** |
 | `resolve` (`/v1/google/resolve`) | **0** |
 | Failed requests | **0** |
 
@@ -500,14 +489,6 @@ Google deployed **SearchGuard** in January 2025 — a JavaScript challenge that 
 2. On SearchGuard detection, a `patchright` browser warmup solves the challenge
 3. Subsequent requests reuse the warm cookies for speed
 4. On 429 or CAPTCHA, the cached residential proxy session is invalidated to rotate the exit IP (up to 3 rotations per request)
-
-## Shopping Click Enrichment — Why It Exists
-
-Google has removed direct merchant URLs from organic Shopping HTML — clicking a product card in the real Shopping UI opens a JavaScript modal that only fetches merchant info when you click "Visit site". Capturing that flow in a single synchronous scrape is impractical (~60-90s for 50 products).
-
-Instead, the `shopping/product/click` endpoint exposes per-product merchant URL resolution as an **on-demand call** using Google's "I'm Feeling Lucky" redirect (`btnI=1`), scoped to the card's `source` merchant via a `site:` operator. You only pay for enrichment when you actually need the link — per-call credit cost is configured per-endpoint by admins (query `/public/pricing` for the live rate).
-
-Known source → domain mappings include: Walmart, Best Buy, Amazon, Target, eBay, Newegg, Costco, Home Depot, Lowe's, Staples, Office Depot, Micro Center, Adorama, B&H Photo-Video-Pro Audio, HP, Dell, Lenovo, Apple, Razer, Asus, Acer, HyperX, MSI, Samsung. When the source is not in the map, the endpoint falls back to a bare-title query.
 
 See the [full API documentation](https://docs.scrapebadger.com) for complete details on every endpoint, including Pydantic response schemas and all parameters.
 

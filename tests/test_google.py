@@ -620,13 +620,6 @@ class TestShoppingClient:
         assert kwargs["params"]["sort_by"] == "price_low"
 
     @pytest.mark.asyncio
-    async def test_product(self, google: GoogleClient, mock_base_client: MagicMock) -> None:
-        await google.shopping.product("abc123")
-        args, kwargs = mock_base_client.get.call_args
-        assert args[0] == "/v1/google/shopping/product"
-        assert kwargs["params"]["product_id"] == "abc123"
-
-    @pytest.mark.asyncio
     async def test_offers(self, google: GoogleClient, mock_base_client: MagicMock) -> None:
         await google.shopping.offers("0190198001751", gl="us")
         args, kwargs = mock_base_client.get.call_args
@@ -657,21 +650,10 @@ class TestShoppingClient:
         _, kwargs = mock_base_client.get.call_args
         assert "gl" not in kwargs["params"]
 
-    @pytest.mark.asyncio
-    async def test_click(self, google: GoogleClient, mock_base_client: MagicMock) -> None:
-        await google.shopping.click(
-            title='Razer Blade 14"',
-            source="Razer.com",
-            q="gaming laptop",
-            product_id="pid123",
-        )
-        args, kwargs = mock_base_client.get.call_args
-        assert args[0] == "/v1/google/shopping/product/click"
-        params = kwargs["params"]
-        assert params["title"] == 'Razer Blade 14"'
-        assert params["source"] == "Razer.com"
-        assert params["q"] == "gaming laptop"
-        assert params["product_id"] == "pid123"
+    def test_retired_methods_are_gone(self, google: GoogleClient) -> None:
+        # /v1/google/shopping/product and /product/click were retired (404).
+        assert not hasattr(google.shopping, "product")
+        assert not hasattr(google.shopping, "click")
 
 
 class TestPatentsClient:
