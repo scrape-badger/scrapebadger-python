@@ -41,7 +41,7 @@ class GoogleClient:
         hotels: Google Hotels (search, details).
         trends: Google Trends (interest, regions, related, trending, autocomplete).
         jobs: Google Jobs.
-        shopping: Google Shopping (search, product details, click enrichment).
+        shopping: Google Shopping (search, seller offers by barcode or catalog id).
         patents: Google Patents (search, details).
         scholar: Google Scholar (search, profiles, author, author citation, cite).
         autocomplete: Google Autocomplete.
@@ -148,7 +148,7 @@ class GoogleClient:
 
     @property
     def shopping(self) -> ShoppingClient:
-        """Google Shopping — product search, details, per-product click enrichment."""
+        """Google Shopping — product search and seller offers by barcode or catalog id."""
         if self._shopping is None:
             self._shopping = ShoppingClient(self._client)
         return self._shopping

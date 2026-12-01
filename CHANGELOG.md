@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.87.0] - 2026-12-01
+
+### Removed
+- **Removed `google.shopping.product()` and `google.shopping.click()`: the endpoints were retired; use `google.shopping.offers()` / `google.products.detail()`.** `GET /v1/google/shopping/product` and `GET /v1/google/shopping/product/click` answer 404, so both methods could only fail. Seller offers for a product come from `google.shopping.offers(barcode=... | catalog_id=...)`; full product detail with merchant offers comes from `google.products.detail(gpcid, q=..., include_offers=True)`. Shopping search tiles carry no `click_link` field. (SCR-764)
+
 ## [0.86.0] - 2026-12-01
 
 ### Added

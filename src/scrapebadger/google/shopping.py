@@ -1,4 +1,4 @@
-"""Google Shopping client (search and product detail)."""
+"""Google Shopping client (search and seller offers)."""
 
 from __future__ import annotations
 
@@ -71,9 +71,10 @@ class ShoppingClient:
 
         Returns:
             Response with ``results`` (title, price.value + extracted_price,
-            source, rating, reviews, thumbnail, product_id, click_link,
-            delivery, on_sale/old_price/tag), ``filters``, ``ads``,
-            ``pagination``.
+            source, rating, reviews, thumbnail, product_id, gpcid,
+            catalog_id, link, product_link,
+            scrapebadger_product_detail_link, delivery,
+            on_sale/old_price/tag), ``filters``, ``ads``, ``pagination``.
         """
         params: dict[str, Any] = {
             "q": q,
@@ -102,30 +103,6 @@ class ShoppingClient:
         if shoprs:
             params["shoprs"] = shoprs
         return await self._client.get("/v1/google/shopping/search", params=params)
-
-    async def product(
-        self,
-        product_id: str,
-        *,
-        gl: str = "us",
-        hl: str = "en",
-        domain: str = "google.com",
-    ) -> dict[str, Any]:
-        """Fetch the Google Shopping product detail page.
-
-        Args:
-            product_id: Google Shopping product ID (from search results).
-            gl: Country code.
-            hl: Language code.
-            domain: Google domain.
-        """
-        params: dict[str, Any] = {
-            "product_id": product_id,
-            "gl": gl,
-            "hl": hl,
-            "domain": domain,
-        }
-        return await self._client.get("/v1/google/shopping/product", params=params)
 
     async def offers(
         self,
@@ -167,33 +144,3 @@ class ShoppingClient:
         if gl is not None:
             params["gl"] = gl
         return await self._client.get("/v1/google/shopping/offers", params=params)
-
-    async def click(
-        self,
-        *,
-        title: str,
-        source: str,
-        q: str,
-        product_id: str | None = None,
-    ) -> dict[str, Any]:
-        """Resolve the direct merchant URL for a Shopping product tile.
-
-        Uses Google's "I'm Feeling Lucky" redirect (``btnI=1``) scoped to
-        the card's ``source`` merchant via the ``site:`` operator — so you
-        get the actual merchant product page URL without going through
-        Google's tracking redirect.
-
-        Args:
-            title: Product title from the original search result.
-            source: Merchant source name from the search result.
-            q: Original search query (helps Google disambiguate).
-            product_id: Optional product ID for correlation in the response.
-        """
-        params: dict[str, Any] = {
-            "title": title,
-            "source": source,
-            "q": q,
-        }
-        if product_id is not None:
-            params["product_id"] = product_id
-        return await self._client.get("/v1/google/shopping/product/click", params=params)

@@ -8,7 +8,7 @@ Provides access to all 19 Google product APIs:
 - Google Hotels (search, details)
 - Google Trends (interest, regions, related, trending, topic autocomplete)
 - Google Jobs
-- Google Shopping (search, product details, per-product merchant URL enrichment)
+- Google Shopping (search, seller offers by barcode or catalog id)
 - Google Patents (search, details)
 - Google Scholar (search, profiles, author, author citation, cite formats)
 - Google Autocomplete
@@ -36,14 +36,12 @@ Example:
         # Maps search
         places = await client.google.maps.search("pizza in New York")
 
-        # Shopping search + per-product click enrichment
+        # Shopping search + product detail with merchant offers
         products = await client.google.shopping.search("laptop")
         first = products["results"][0]
-        enrich = await client.google.shopping.click(
-            title=first["title"],
-            source=first["source"],
+        detail = await client.google.products.detail(
+            first["gpcid"], q="laptop", include_offers=True
         )
-        print("Merchant URL:", enrich["merchant_url"])
 
         # Flights
         flights = await client.google.flights.search(

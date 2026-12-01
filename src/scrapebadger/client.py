@@ -441,11 +441,10 @@ class ScrapeBadger:
             # Maps search
             places = await client.google.maps.search("coffee shops sf")
 
-            # Shopping search + merchant URL enrichment
+            # Shopping search + product detail with merchant offers
             products = await client.google.shopping.search("laptop")
-            enrich = await client.google.shopping.click(
-                title=products["results"][0]["title"],
-                source=products["results"][0]["source"],
+            detail = await client.google.products.detail(
+                products["results"][0]["gpcid"], q="laptop", include_offers=True
             )
             ```
         """
