@@ -16,21 +16,19 @@ class JobsClient:
 
     Two data sources are available via ``mode``:
 
-    - ``"rpc"`` (default, ~1-2 s) — Google Careers' own batchexecute
-      RPC. Returns structured JSON with rich per-job fields (title,
-      company, locations, posted_at ISO, qualifications + responsibilities
-      bullets, apply URL). Scope: Google's own openings (~3-4k roles).
-    - ``"serp"`` — public Google Jobs vertical (aggregates LinkedIn /
-      Indeed / Built In / ZipRecruiter etc). Slower; filterable via
-      ``job_type``, ``date_posted``, ``ltype``, ``chips``, ``uds``,
-      ``uule``, ``lrad``.
+    - ``"serp"`` (default) — the public Google Jobs results, which
+      gather listings from employers and job boards (LinkedIn, Indeed,
+      Built In, ZipRecruiter and others). Filterable via ``job_type``,
+      ``date_posted``, ``ltype``, ``chips``, ``uds``, ``uule``, ``lrad``.
+    - ``"rpc"`` (~1-2 s) — Google Careers: only Google's own openings,
+      with rich per-job fields (qualifications and responsibilities
+      bullets, apply URL).
 
     Example:
         ```python
         jobs = await client.google.jobs.search(
             "software engineer",
-            mode="rpc",
-            language="en-US",
+            location="New York",
         )
         ```
     """
@@ -42,7 +40,7 @@ class JobsClient:
         self,
         q: str,
         *,
-        mode: JobsMode = "rpc",
+        mode: JobsMode = "serp",
         location: str | None = None,
         gl: str = "us",
         country: str | None = None,
@@ -62,7 +60,7 @@ class JobsClient:
 
         Args:
             q: Job title or keywords.
-            mode: ``"rpc"`` (default, Google Careers) or ``"serp"``.
+            mode: ``"serp"`` (default, public Google Jobs) or ``"rpc"`` (Google Careers only).
             location: City / state / region (SERP mode).
             gl: Country code.
             country: Alias for ``gl``.

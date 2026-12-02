@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.88.0] - 2026-12-02
+
+### Changed
+- **`google.jobs.search()` now defaults to `mode="serp"`, the public Google Jobs results.** The API's default changed the same way (SCR-772): the old default, `"rpc"`, returns only Google's own openings from Google Careers, so a search like "software engineer" came back with a handful of unrelated Google roles. Pass `mode="rpc"` to keep the old behaviour.
+
 ## [0.87.0] - 2026-12-01
 
 ### Removed
