@@ -79,15 +79,16 @@ Search does not accept it.
 
 Google can return a result's URL as a redirect link
 (`https://www.google.com/goto?url=...`) instead of the page's own URL. In
-`search()` and `light()` responses, each `organic_results` item whose `link` is
-still a redirect has two more fields:
+`search()` responses, each `organic_results` item whose `link` is still a
+redirect has two more fields:
 
 | Field | Type | Meaning |
 |---|---|---|
 | `link_token` | `str` or `None` | Send it to `resolve()` to get the real URL. |
 | `retry_after_seconds` | `int` or `None` | Seconds to wait before resolving. `0` means it can be resolved right away. |
 
-Both are `None` when `link` is already the real URL.
+Both are `None` when `link` is already the real URL. `light()` results always
+have the result's own URL in `link`, so they need no resolving.
 
 Google limits how fast the links of one result page can be followed, so not
 every link is ready at once. `resolve_all()` sends the results, waits as long
@@ -157,6 +158,78 @@ not ready with the wait that is left. An invalid request (no rows, more than
 25, or a row without `link_token`) raises `ValidationError` (422). When link
 resolution is temporarily unavailable the API answers 503 with `Retry-After`;
 the SDK retries it and raises `ServerError` if it still fails.
+
+### Light Search
+
+`light()` calls `GET /v1/google/light/search`: web results only, each with its
+own URL in `link`. It costs 10 credits per successful request (full Search
+costs 20) and typically answers in about a second. It takes the same
+parameters as `search()`, without `ai_overview`, `expand_related_questions`
+and `mode`.
+
+```python
+async with ScrapeBadger(api_key="your-key") as client:
+    serp = await client.google.search.light("python 3.13", num=20)
+    for result in serp["organic_results"]:
+        print(result["position"], result["title"], result["link"])
+```
+
+The response is small. Fields without a value are left out (there are no
+`None` values):
+
+```json
+{
+  "search_parameters": {
+    "gl_requested": "us",
+    "domain_requested": "google.com",
+    "google_parameters": {"q": "python 3.13", "gl": "us", "hl": "en", "num": "10"}
+  },
+  "search_metadata": {
+    "requested_device": "desktop",
+    "custom_user_agent": false,
+    "serp_quality": "ok",
+    "organic_results_source": "lightweight"
+  },
+  "search_information": {
+    "query_displayed": "python 3.13",
+    "url": "https://www.google.com/search?q=python+3.13&gl=us&hl=en&num=10"
+  },
+  "organic_results": [
+    {
+      "position": 1,
+      "title": "What's New In Python 3.13",
+      "link": "https://docs.python.org/3/whatsnew/3.13.html",
+      "displayed_link": "https://docs.python.org › whatsnew",
+      "snippet": "This article explains the new features in Python 3.13, compared to 3.12.",
+      "rank": 1,
+      "page_rank": 1
+    }
+  ],
+  "pagination": {"current": "1"}
+}
+```
+
+| Field | Notes |
+|---|---|
+| `search_parameters` | `gl_requested`, `domain_requested` and `google_parameters` (always `q`, `gl`, `hl`, `num`; `start`, `safe`, `tbs`, `lr`, `cr`, `nfpr`, `filter`, `uule` and the `as_*` parameters when given). `location_requested`, `location_resolved`, `uule_requested`, `lat`, `lon` and `radius` only when the request has them. |
+| `search_metadata` | `requested_device` (the `device` you sent, default `"desktop"`), `custom_user_agent` (whether `user_agent` was sent), `serp_quality` (`"ok"`), `organic_results_source` (`"lightweight"`). |
+| `search_information` | `query_displayed`, and `url`: the Google search URL for the query. |
+| `organic_results` | `position`, `title`, `link`, `displayed_link`, `snippet`, `rank`, `page_rank`. `rank` and `page_rank` equal `position`. `displayed_link` and `snippet` can be missing on a result. `[]` when Google has no results for the query. |
+| `pagination` | `current`: the page number, as a string. |
+
+- `num` can be 1 to 100. `site:` and `inurl:` work in `q`. `location`, `uule`,
+  `lat`/`lon`/`radius`, `gl`, `hl`, `start`, `safe`, `tbs`, `lr`, `cr`, `nfpr`,
+  `filter` and the `as_*` parameters all apply.
+- `device` and `user_agent` are accepted and echoed in `search_metadata`, but
+  they do not change Light results.
+- `output="html"` returns Google's results page HTML as a string.
+- Ads, Knowledge Graph, AI Overview, People Also Ask, local pack, news, videos
+  and related searches are not on Light. Use `search()` for them. `tbm`, a
+  `udm` other than `"14"`/`"web"`, `ludocid`, `lsig`, `kgmid`, `ibp` and `uds`
+  raise `ValidationError` (422) on Light.
+- When results could not be fetched this time, the API answers 503 with
+  `Retry-After: 1`. It is not billed. The SDK retries it, then raises
+  `ServerError`.
 
 ### Maps (Search, Place, Reviews, Photos, Posts)
 
@@ -430,6 +503,7 @@ look-alikes and lists the `variants` it searched.
 | Sub-client | Method | Description |
 |---|---|---|
 | `search` | `search(q, *, gl, hl, num, start, domain, device, ...)` | Web search with 21 parameters |
+| `search` | `light(q, *, gl, hl, num, start, domain, location, ...)` | Light Search: web results only, each with its own URL |
 | `search` | `resolve(results)` | Real URLs for up to 25 results with a `link_token`, one request (free) |
 | `search` | `resolve_all(results, *, max_wait)` | Resolve every result link, waiting and retrying as needed (free); returns a list |
 | `maps` | `search(q, *, ll, gl, hl, start)` | Place search by query |
