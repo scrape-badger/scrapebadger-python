@@ -634,25 +634,52 @@ class SearchClient:
         user_agent: str | None = None,
         output: Literal["json", "html"] = "json",
     ) -> dict[str, Any] | str:
-        """Google Light Search — organic results + related searches only.
+        """Google Light Search: organic results only, each with its own URL.
 
-        Calls the dedicated ``/v1/google/light/search`` endpoint, which is
-        billed at the Light rate (half of full :meth:`search`; query
-        ``/public/pricing`` for the live rate). Skips ads, Knowledge Graph,
-        AI Overview, People Also Ask, local pack, news, inline videos and
-        shopping. Use when you only need the 10 blue links. Has a 12-second
-        processing budget; past it the API returns ``503`` with
-        ``Retry-After: 60``. AI Overview and People Also Ask answers
-        (``ai_overview``, ``expand_related_questions``) need :meth:`search`.
+        Calls ``GET /v1/google/light/search``. Costs 10 credits per
+        successful request; failed requests (5xx) are not billed. A typical
+        answer takes about a second.
+
+        Every organic result's ``link`` is the result's own URL. Light does
+        not return Google redirect links, so there is no ``link_token`` on
+        Light results and nothing to pass to :meth:`resolve_all`.
+
+        Light returns web results only. Ads, Knowledge Graph, AI Overview,
+        People Also Ask, local pack, news, videos and related searches are
+        not on Light; use :meth:`search` for them.
 
         Args:
+            q: Search query. Google operators such as ``site:`` and
+                ``inurl:`` work.
+            gl: Country code (default "us").
+            hl: Language code (default "en").
+            num: Number of results (1-100).
+            start: Result offset (0, 10, 20, ...).
+            domain: Google domain (e.g. "google.com", "google.co.uk").
+            location: City-level geo-targeting.
+            safe: Safe search ("off", "medium", "high").
+            device: Accepted and echoed as ``search_metadata.requested_device``
+                (default "desktop"). It does not change Light results.
+            lr: Language restrict (e.g. "lang_en").
+            tbs: Time filter (e.g. "qdr:d" for past 24h).
+            uule: UULE encoded location.
+            filter: Show omitted results when set to 0.
+            nfpr: Set to 1 to disable auto-correction.
+            cr: Country restrict.
+            ludocid: Not available on Light (422); use :meth:`search`.
+            lsig: Not available on Light (422); use :meth:`search`.
+            kgmid: Not available on Light (422); use :meth:`search`.
+            si: Cached search params token.
+            ibp: Not available on Light (422); use :meth:`search`.
+            uds: Not available on Light (422); use :meth:`search`.
             google_domain: Alias for domain; Google requests use google.com with country targeting.
             lat: Latitude; supply together with lon instead of location or uule.
             lon: Longitude; supply together with lat.
             radius: Accuracy in meters; needs lat/lon or a city with a known center.
             color_scheme: Google color scheme.
-            tbm: Search type; use output=html or the dedicated vertical APIs.
-            udm: Google result filter: 14 web, 18 forums. Other verticals require output=html.
+            tbm: Not available on Light (422): Light is web results only. Use
+                :meth:`search` or the dedicated vertical APIs.
+            udm: ``"14"`` or ``"web"`` only; any other value gets a 422.
             no_cache: No effect: ScrapeBadger no longer caches responses, so
                 every call is a fresh Google fetch. Kept for compatibility.
             as_dt: Site restriction mode: i includes, e excludes as_sitesearch.
@@ -669,38 +696,51 @@ class SearchClient:
             oq: Original query sent to Google. Defaults to q; an empty string omits it.
             sourceid: Google source identifier. Defaults to chrome; an empty string omits it.
             ie: Google input encoding hint. Defaults to UTF-8; an empty string omits it.
-            user_agent: Custom User-Agent override.
-            output: json returns structured results; html returns the raw page.
-            q: Search query (supports Google operators like `site:`).
-            gl: Country code (default "us").
-            hl: Language code (default "en").
-            num: Results per page (1-100).
-            start: Page offset (0, 10, 20, ...).
-            domain: Google domain (e.g. "google.com", "google.co.uk").
-            location: City-level geo-targeting.
-            safe: Safe search ("off", "medium", "high").
-            device: "desktop" or "mobile" (server default: desktop).
-            lr: Language restrict (e.g. "lang_en").
-            tbs: Time filter (e.g. "qdr:d" for past 24h).
-            uule: UULE encoded location.
-            filter: Show omitted results when set to 0.
-            nfpr: Set to 1 to disable auto-correction.
-            cr: Country restrict.
-            ludocid: Google Place CID.
-            lsig: Knowledge Graph map ID.
-            kgmid: Knowledge Graph entity ID.
-            si: Cached search params token.
-            ibp: Layout control.
-            uds: Google filter string.
+            user_agent: Accepted; ``search_metadata.custom_user_agent`` tells
+                whether it was sent. It does not change Light results.
+            output: ``"json"`` (default) returns the response below;
+                ``"html"`` returns Google's results page HTML as a string.
 
         Returns:
-            ``{search_information, organic_results, related_searches,
-            pagination}`` — no ``ai_overview`` / ``knowledge_graph`` /
-            ``ads`` / ``local_results`` / ``news_results`` blocks.
-            ``search_information.organic_results_state`` is filled, as on
-            full Search. ``organic_results`` items carry ``link_token`` and
-            ``retry_after_seconds`` as on full Search; pass them to
-            :meth:`resolve_all` to get the real URLs.
+            A dict. Fields without a value are left out, so there are no
+            ``None`` values:
+
+            - ``search_parameters``: ``gl_requested``, ``domain_requested``
+              and ``google_parameters``, the Google parameters the query was
+              sent with (always ``q``, ``gl``, ``hl`` and ``num``; ``start``,
+              ``safe``, ``tbs``, ``lr``, ``cr``, ``nfpr``, ``filter``,
+              ``uule`` and the ``as_*`` parameters when given).
+              ``location_requested``, ``location_resolved``,
+              ``uule_requested``, ``lat``, ``lon`` and ``radius`` only when
+              the request has them.
+            - ``search_metadata``: ``requested_device``,
+              ``custom_user_agent``, ``serp_quality`` (``"ok"``) and
+              ``organic_results_source`` (``"lightweight"``).
+            - ``search_information``: ``query_displayed`` and ``url``, the
+              Google search URL for the query.
+            - ``organic_results``: ``position``, ``title``, ``link``,
+              ``displayed_link``, ``snippet``, ``rank`` and ``page_rank``.
+              ``rank`` and ``page_rank`` equal ``position``.
+              ``displayed_link`` and ``snippet`` can be missing on a result.
+              ``[]`` when Google has no results for the query.
+            - ``pagination``: ``current``, the page number as a string.
+
+            With ``output="html"``, a string instead.
+
+        Raises:
+            ValidationError: 422 for ``tbm``, a ``udm`` other than ``"14"``
+                or ``"web"``, ``ludocid``, ``lsig``, ``kgmid``, ``ibp`` or
+                ``uds``. Light is web results only; use :meth:`search`.
+            ServerError: 503 with ``Retry-After: 1`` when the results could
+                not be fetched this time. It is not billed. The SDK retries
+                it first, like other 5xx.
+
+        Example:
+            ```python
+            serp = await client.google.search.light("vinted scraper api", num=20)
+            for result in serp["organic_results"]:
+                print(result["position"], result["title"], result["link"])
+            ```
         """
         params: dict[str, Any] = {
             "google_domain": google_domain,
@@ -759,12 +799,13 @@ class SearchClient:
 
         Calls ``POST /v1/google/resolve`` once. Costs no credits.
 
-        A result from :meth:`search` or :meth:`light` whose ``link`` is still
-        a Google redirect (``https://www.google.com/goto?url=...``) has a
+        A result from :meth:`search` whose ``link`` is still a Google
+        redirect (``https://www.google.com/goto?url=...``) has a
         ``link_token``. Google limits how fast the links of one result page
         can be followed, so a row can come back not ready, with the number of
         seconds to wait. :meth:`resolve_all` does the waiting and retrying
-        for you.
+        for you. :meth:`light` results already have their own URL in
+        ``link`` and need no resolving.
 
         Args:
             results: 1 to 25 rows. Each row needs a non-empty string

@@ -59,7 +59,7 @@ T = TypeVar("T")
 _CONCURRENCY_ERRORS = frozenset({"concurrency_limit_exceeded", "trial_concurrency"})
 
 # User agent for SDK requests
-SDK_VERSION = "0.88.0"
+SDK_VERSION = "0.89.0"
 USER_AGENT = f"scrapebadger-python/{SDK_VERSION}"
 
 
@@ -542,7 +542,9 @@ class BaseClient:
         Raises:
             ScrapeBadgerError: For API errors.
         """
-        response = await self._execute_request("GET", path, params=params)
+        # Leave out None values, as _request does; httpx would send them as empty strings.
+        sent = {k: v for k, v in (params or {}).items() if v is not None}
+        response = await self._execute_request("GET", path, params=sent)
 
         if response.status_code >= 400:
             try:

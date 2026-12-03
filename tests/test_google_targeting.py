@@ -48,6 +48,129 @@ async def test_search_raw_html_is_not_lost(method, path):
     assert result == "<html>café</html>"
 
 
+LIGHT = "https://example.test/v1/google/light/search"
+
+# A Light answer in the condensed shape: fields without a value are left out.
+LIGHT_ANSWER = {
+    "search_parameters": {
+        "gl_requested": "us",
+        "domain_requested": "google.com",
+        "google_parameters": {"q": "vinted scraper api", "gl": "us", "hl": "en", "num": "10"},
+    },
+    "search_metadata": {
+        "requested_device": "desktop",
+        "custom_user_agent": False,
+        "serp_quality": "ok",
+        "organic_results_source": "lightweight",
+    },
+    "search_information": {
+        "query_displayed": "vinted scraper api",
+        "url": "https://www.google.com/search?q=vinted+scraper+api&gl=us&hl=en&num=10",
+    },
+    "organic_results": [
+        {
+            "position": 1,
+            "title": "Vinted API",
+            "link": "https://example.org/vinted-api",
+            "displayed_link": "https://example.org \u203a vinted-api",
+            "snippet": "Search Vinted listings as JSON.",
+            "rank": 1,
+            "page_rank": 1,
+        },
+        # displayed_link and snippet can be missing on a result.
+        {
+            "position": 2,
+            "title": "Example",
+            "link": "https://example.com/",
+            "rank": 2,
+            "page_rank": 2,
+        },
+    ],
+    "pagination": {"current": "1"},
+}
+
+# What light() sends with only q: its defaults, and nothing that is None.
+LIGHT_DEFAULTS = {
+    "q": "vinted scraper api",
+    "gl": "us",
+    "hl": "en",
+    "num": "10",
+    "start": "0",
+    "domain": "google.com",
+    "safe": "off",
+    "no_cache": "false",
+}
+
+
+@respx.mock
+async def test_light_calls_light_endpoint_with_its_defaults():
+    route = respx.get(LIGHT).mock(return_value=httpx.Response(200, json=LIGHT_ANSWER))
+    async with ScrapeBadger(api_key="test", base_url="https://example.test") as client:
+        result = await client.google.search.light("vinted scraper api")
+    assert result == LIGHT_ANSWER
+    assert route.call_count == 1
+    assert dict(route.calls.last.request.url.params) == {**LIGHT_DEFAULTS, "output": "json"}
+
+
+@respx.mock
+async def test_light_sends_the_light_parameters():
+    route = respx.get(LIGHT).mock(return_value=httpx.Response(200, json=LIGHT_ANSWER))
+    async with ScrapeBadger(api_key="test", base_url="https://example.test") as client:
+        await client.google.search.light(
+            "site:vinted.com scraper",
+            gl="de",
+            hl="de",
+            num=30,
+            start=10,
+            location="Berlin, Germany",
+            safe="active",
+            device="mobile",
+            lr="lang_de",
+            tbs="qdr:w",
+            filter=0,
+            nfpr=1,
+            cr="countryDE",
+            udm="14",
+            as_sitesearch="vinted.de",
+            user_agent="my-agent",
+        )
+    sent = dict(route.calls.last.request.url.params)
+    assert route.calls.last.request.url.path == "/v1/google/light/search"
+    assert sent == {
+        "q": "site:vinted.com scraper",
+        "gl": "de",
+        "hl": "de",
+        "num": "30",
+        "start": "10",
+        "domain": "google.com",
+        "location": "Berlin, Germany",
+        "safe": "active",
+        "device": "mobile",
+        "lr": "lang_de",
+        "tbs": "qdr:w",
+        "filter": "0",
+        "nfpr": "1",
+        "cr": "countryDE",
+        "udm": "14",
+        "as_sitesearch": "vinted.de",
+        "user_agent": "my-agent",
+        "no_cache": "false",
+        "output": "json",
+    }
+    # Light has none of full Search's controls.
+    assert not {"mode", "ai_overview", "expand_related_questions"} & sent.keys()
+
+
+@respx.mock
+async def test_light_html_sends_the_same_parameters():
+    page = httpx.Response(200, text="<html></html>", headers={"content-type": "text/html"})
+    route = respx.get(LIGHT).mock(return_value=page)
+    async with ScrapeBadger(api_key="test", base_url="https://example.test") as client:
+        await client.google.search.light("vinted scraper api", output="html")
+    # Parameters left as None are not sent as empty values.
+    assert dict(route.calls.last.request.url.params) == {**LIGHT_DEFAULTS, "output": "html"}
+
+
 @pytest.mark.parametrize("body", [{"detail": "Conflicting targeting"}, "invalid targeting"])
 @respx.mock
 async def test_raw_html_still_raises_api_errors(body):
