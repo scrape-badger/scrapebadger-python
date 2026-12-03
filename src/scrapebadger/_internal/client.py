@@ -543,9 +543,8 @@ class BaseClient:
             ScrapeBadgerError: For API errors.
         """
         # Leave out None values, as _request does; httpx would send them as empty strings.
-        if params:
-            params = {k: v for k, v in params.items() if v is not None}
-        response = await self._execute_request("GET", path, params=params)
+        sent = {k: v for k, v in (params or {}).items() if v is not None}
+        response = await self._execute_request("GET", path, params=sent)
 
         if response.status_code >= 400:
             try:
