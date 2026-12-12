@@ -1,7 +1,7 @@
 """LinkedIn API client.
 
-LinkedIn endpoints cover public guest jobs and SSR entity pages, plus the
-separately labelled authenticated full-profile projection. All methods are
+LinkedIn endpoints cover public guest jobs and SSR entity pages: public
+LinkedIn data only, as a logged-out visitor sees it. All methods are
 async and return strongly-typed Pydantic models. Requests egress via
 residential exits because LinkedIn hard-blocks datacenter IPs.
 """
@@ -29,8 +29,7 @@ class LinkedInClient:
     """Client for all LinkedIn API operations.
 
     Covers LinkedIn's public guest Jobs API, company/school/profile SSR pages,
-    posts, courses and geo helpers, plus the separately authenticated full-profile
-    projection with position pagination.
+    posts, courses and geo helpers.
 
     Example:
         ```python
@@ -199,16 +198,6 @@ class LinkedInClient:
         """
         params: dict[str, Any] = {"country": country}
         response = await self._client.get(f"/v1/linkedin/profiles/{public_id}", params=params)
-        return Profile.model_validate(response)
-
-    async def get_full_profile(self, public_id: str, *, country: str = "us") -> Profile:
-        """Get a full profile through the server-owned authenticated projection.
-
-        This separately labelled tier pages position groups and returns richer
-        verticals when visible to the configured LinkedIn session.
-        """
-        params: dict[str, Any] = {"country": country}
-        response = await self._client.get(f"/v1/linkedin/profiles/{public_id}/full", params=params)
         return Profile.model_validate(response)
 
     async def get_post(self, post_slug: str, *, country: str = "us") -> Post:

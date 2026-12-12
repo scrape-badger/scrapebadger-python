@@ -5,8 +5,7 @@ field-for-field. All models are immutable (frozen) and ignore unknown fields
 for forward compatibility.
 
 Public data comes from LinkedIn's logged-out ``/jobs-guest`` APIs and SSR
-pages. The separately labelled full-profile route uses a server-owned
-authenticated projection when configured.
+pages.
 """
 
 from __future__ import annotations
@@ -86,7 +85,7 @@ class JobDetail(_BaseModel):
 
 
 # =============================================================================
-# Profile (public or separately authenticated)
+# Profile (public)
 # =============================================================================
 
 
@@ -198,7 +197,7 @@ class ProfileSectionCount(_BaseModel):
 
 
 class Profile(_BaseModel):
-    """A LinkedIn profile from the public page or an authenticated projection."""
+    """A LinkedIn profile from the public page."""
 
     public_id: str
     linkedin_url: str
