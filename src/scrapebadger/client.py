@@ -52,6 +52,7 @@ from scrapebadger.redfin.client import RedfinClient
 from scrapebadger.rufus.client import RufusClient
 from scrapebadger.target.client import TargetClient
 from scrapebadger.tiktok.client import TikTokClient
+from scrapebadger.trustpilot.client import TrustpilotClient
 from scrapebadger.twitter.client import TwitterClient
 from scrapebadger.vinted.client import VintedClient
 from scrapebadger.wallapop.client import WallapopClient
@@ -189,6 +190,7 @@ class ScrapeBadger:
         self._facebook: FacebookClient | None = None
         self._youtube: YoutubeClient | None = None
         self._tiktok: TikTokClient | None = None
+        self._trustpilot: TrustpilotClient | None = None
         self._realtor: RealtorClient | None = None
         self._zillow: ZillowClient | None = None
         self._leboncoin: LeboncoinClient | None = None
@@ -1168,3 +1170,10 @@ class ScrapeBadger:
         if self._rufus is None:
             self._rufus = RufusClient(self._base_client)
         return self._rufus
+
+    @property
+    def trustpilot(self) -> TrustpilotClient:
+        """Access Trustpilot API operations. (Generated from the OpenAPI spec.)"""
+        if self._trustpilot is None:
+            self._trustpilot = TrustpilotClient(self._base_client)
+        return self._trustpilot
