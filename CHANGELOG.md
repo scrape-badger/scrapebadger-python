@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.90.0] - 2026-12-12
+
+### Added
+- **`client.trustpilot`, a client for the new Trustpilot API (SCR-797).** It has six methods, each returning the raw response dict:
+  - `get_business(domain)`: a business profile with its TrustScore, star distribution, review count, Trustpilot's AI summary and topic summaries. 10 credits.
+  - `get_business_reviews(domain, page=, stars=, languages=, sort=, date=, verified=, replies=, search=, topics=)`: one page of reviews with Trustpilot's own filters. 10 credits, 0 for an empty page.
+  - `get_review(review_id)`: one review. 10 credits.
+  - `search_businesses(query=, country=, page=, page_size=)`: find businesses by name or domain. 5 credits.
+  - `list_categories()`: Trustpilot's category tree. 2 credits.
+  - `get_category_businesses(category_id, country=, page=, sort=, min_stars=, claimed=)`: a category's business ranking. 10 credits.
+
+  `domain` is the business's Trustpilot name, such as `"www.amazon.com"`. A review page address without `https://` also works, such as `"www.trustpilot.com/review/www.amazon.com"`.
+- `client.naver` also has generated methods for 44 more Naver endpoints (search verticals, Place photos, product reviews and Q&A, Shopping, Shopping Live and stores), each returning the raw response dict. The typed sub-clients (`client.naver.search`, `.places`, `.shopping`, `.stores`, `.products`, `.reviews`) are unchanged.
+- New optional keyword arguments on existing generated Naver methods: `naver_place_local_search(start=, display=, x=, y=)`, `naver_news_search(sort=)`, `naver_place_visitor_reviews(cursor=, size=)` and `naver_web_search(view=)`. Calls without them work as before.
+
 ## [0.89.0] - 2026-12-03
 
 ### Changed
