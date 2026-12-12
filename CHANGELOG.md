@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.91.0] - 2026-12-12
+
+### Removed
+- **Removed `linkedin.get_full_profile()`: ScrapeBadger serves public LinkedIn data only (SB-001285).** `GET /v1/linkedin/profiles/{public_id}/full` needed a signed-in LinkedIn session that was never available, so the method could only fail (503), and the endpoint is now removed from the API (404). Use `linkedin.get_profile(public_id)` for the public profile. The `Profile` model is unchanged.
+
 ## [0.90.0] - 2026-12-12
 
 ### Added

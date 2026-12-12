@@ -1,8 +1,7 @@
 """LinkedIn API module for ScrapeBadger SDK.
 
-This module provides an async client for public LinkedIn data plus the
-separately labelled authenticated full-profile projection. All methods return
-strongly-typed Pydantic models.
+This module provides an async client for public LinkedIn data: what a
+logged-out visitor sees. All methods return strongly-typed Pydantic models.
 
 Example:
     ```python
@@ -12,7 +11,6 @@ Example:
         jobs = await client.linkedin.jobs_search(keywords="python", location="Berlin")
         company = await client.linkedin.get_company("microsoft")
         profile = await client.linkedin.get_profile("williamhgates")
-        full_profile = await client.linkedin.get_full_profile("williamhgates")
     ```
 """
 
