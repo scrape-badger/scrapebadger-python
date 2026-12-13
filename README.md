@@ -97,6 +97,7 @@ async with ScrapeBadger(api_key="your-api-key") as client:
 | Client | Endpoints | Documentation |
 |--------|-----------|---------------|
 | `client.etsy` | 8 — listing search/detail/reviews, shop profile/listings/reviews, categories, autocomplete | [Etsy](https://docs.scrapebadger.com/etsy/overview) |
+| `client.allegro` | 12 operations across Poland, Czechia, Slovakia and Hungary for offers, reviews, sellers and category browsing | [Allegro guide](docs/allegro.md) |
 | `client.aliexpress` | 8 — product search/detail/reviews, store profile/products/categories, category navigation, autocomplete | [AliExpress](https://docs.scrapebadger.com/aliexpress/overview) |
 | `client.target` | 11 — search, category browse/navigation, autocomplete, product detail/reviews/questions/availability, nearby stores/store detail, markets | [Target](https://docs.scrapebadger.com/target/overview) |
 | `client.asos` | 7 — product search/detail, stock/prices, category navigation, search filters, autocomplete, markets | [ASOS](https://docs.scrapebadger.com/asos/overview) |
