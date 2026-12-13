@@ -50,6 +50,7 @@ async def test_marketplace_navigation(client: ScrapeBadger) -> None:
         f"products/bosch-{product}/offers",
         "offers/18553287646",
         "offers/18553287646/reviews",
+        f"products/{product}/representative-offer",
         f"products/{product}/reviews",
     ]
     routes = [
@@ -64,7 +65,12 @@ async def test_marketplace_navigation(client: ScrapeBadger) -> None:
     await api.get_product_offers(f"bosch-{product}", market="cz")
     await api.get_offer("18553287646", market="cz")
     await api.get_product_reviews("18553287646", market="cz")
-    await api.list_product_reviews(product, market="cz", rating="4")
+    await api.get_representative_offer(product, market="cz")
+    await api.list_product_reviews(
+        product, market="cz", rating="4", sort="newest", feature_id="123", sentiment="positive"
+    )
+    assert routes[-1].calls.last.request.url.params["feature_id"] == "123"
+    assert routes[-1].calls.last.request.url.params["sentiment"] == "positive"
     for route in routes:
         assert route.call_count == 1
         assert route.calls.last.request.url.params["market"] == "cz"
