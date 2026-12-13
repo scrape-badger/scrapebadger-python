@@ -13,6 +13,7 @@ from scrapebadger.account.client import AccountClient
 from scrapebadger.agent.client import AgentClient, RequestsClient, ResultsClient
 from scrapebadger.airbnb.client import AirbnbClient
 from scrapebadger.aliexpress.client import AliexpressClient
+from scrapebadger.allegro.client import AllegroClient
 from scrapebadger.amazon.client import AmazonClient
 from scrapebadger.apartments.client import ApartmentsClient
 from scrapebadger.app_store.client import AppStoreClient
@@ -184,6 +185,7 @@ class ScrapeBadger:
         self._requests: RequestsClient | None = None
         self._airbnb: AirbnbClient | None = None
         self._aliexpress: AliexpressClient | None = None
+        self._allegro: AllegroClient | None = None
         self._amazon: AmazonClient | None = None
         self._ebay: EbayClient | None = None
         self._etsy: EtsyClient | None = None
@@ -1177,3 +1179,10 @@ class ScrapeBadger:
         if self._trustpilot is None:
             self._trustpilot = TrustpilotClient(self._base_client)
         return self._trustpilot
+
+    @property
+    def allegro(self) -> AllegroClient:
+        """Access Allegro API operations. (Generated from the OpenAPI spec.)"""
+        if self._allegro is None:
+            self._allegro = AllegroClient(self._base_client)
+        return self._allegro

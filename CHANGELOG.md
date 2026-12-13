@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.92.0] - 2026-12-13
+
+### Added
+- Added `client.allegro` with twelve methods for representative offers, search, suggestions, categories, competing offers, seller inventory, offer details, review samples, product reviews, seller ratings, feedback summaries and shop tabs. Pass `market` as `pl`, `cz`, `sk` or `hu` for Poland, Czechia, Slovakia or Hungary. The default is Poland. (SCR-800)
+
 ## [0.91.0] - 2026-12-12
 
 ### Removed
