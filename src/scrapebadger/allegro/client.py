@@ -58,13 +58,17 @@ class AllegroClient:
         return await self._client.get(f"/v1/allegro/offers/{offer_id}/reviews", params=params)
 
     async def list_product_reviews(
-        self, product_id: str, *, page: int = 1, rating: str | None = None
+        self, product_id: str, *, market: str = "pl", page: int = 1, rating: str | None = None
     ) -> dict[str, Any]:
         """List product reviews.
 
         Generated from the OpenAPI spec; returns the raw response dict.
         """
-        params = {k: v for k, v in {"page": page, "rating": rating}.items() if v is not None}
+        params = {
+            k: v
+            for k, v in {"market": market, "page": page, "rating": rating}.items()
+            if v is not None
+        }
         return await self._client.get(f"/v1/allegro/products/{product_id}/reviews", params=params)
 
     async def get_product_offers(
@@ -149,27 +153,40 @@ class AllegroClient:
         }
         return await self._client.get(f"/v1/allegro/sellers/{login}/offers", params=params)
 
-    async def get_seller_summary(self, login: str) -> dict[str, Any]:
+    async def get_seller_shop(self, login: str, *, market: str = "pl") -> dict[str, Any]:
+        """Get seller shop.
+
+        Generated from the OpenAPI spec; returns the raw response dict.
+        """
+        params = {k: v for k, v in {"market": market}.items() if v is not None}
+        return await self._client.get(f"/v1/allegro/sellers/{login}/shop", params=params)
+
+    async def get_seller_summary(self, login: str, *, market: str = "pl") -> dict[str, Any]:
         """Get seller summary.
 
         Generated from the OpenAPI spec; returns the raw response dict.
         """
-        return await self._client.get(f"/v1/allegro/sellers/{login}/summary")
+        params = {k: v for k, v in {"market": market}.items() if v is not None}
+        return await self._client.get(f"/v1/allegro/sellers/{login}/summary", params=params)
 
     async def list_seller_ratings(
-        self, seller_id: str, *, page: int = 1, recommend: str | None = None
+        self, seller_id: str, *, market: str = "pl", page: int = 1, recommend: str | None = None
     ) -> dict[str, Any]:
         """List seller ratings.
 
         Generated from the OpenAPI spec; returns the raw response dict.
         """
-        params = {k: v for k, v in {"page": page, "recommend": recommend}.items() if v is not None}
+        params = {
+            k: v
+            for k, v in {"market": market, "page": page, "recommend": recommend}.items()
+            if v is not None
+        }
         return await self._client.get(f"/v1/allegro/sellers/{seller_id}/ratings", params=params)
 
-    async def get_suggestions(self, *, query: str) -> dict[str, Any]:
+    async def get_suggestions(self, *, market: str = "pl", query: str) -> dict[str, Any]:
         """Get suggestions.
 
         Generated from the OpenAPI spec; returns the raw response dict.
         """
-        params = {k: v for k, v in {"query": query}.items() if v is not None}
+        params = {k: v for k, v in {"market": market, "query": query}.items() if v is not None}
         return await self._client.get("/v1/allegro/suggestions", params=params)
