@@ -43,7 +43,7 @@ class WebhookDelivery(_BaseModel):
 
     Attributes:
         request_id: The request the webhook is for.
-        endpoint: Path of the call, e.g. "/v1/perplexity/ask".
+        endpoint: Path of the call, e.g. "/v1/chatgpt/ask".
         state: "pending", "delivering", "delivered" or "failed".
         attempts: Attempts made so far.
         last_status: HTTP status your endpoint answered on the last attempt.

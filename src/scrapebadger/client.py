@@ -46,7 +46,6 @@ from scrapebadger.linkedin.client import LinkedInClient
 from scrapebadger.loopnet.client import LoopNetClient
 from scrapebadger.meta_ai.client import MetaAiClient
 from scrapebadger.naver.client import NaverClient
-from scrapebadger.perplexity.client import PerplexityClient
 from scrapebadger.realtor.client import RealtorClient
 from scrapebadger.reddit.client import RedditClient
 from scrapebadger.redfin.client import RedfinClient
@@ -199,7 +198,6 @@ class ScrapeBadger:
         self._immobiliare: ImmobiliareClient | None = None
         self._loopnet: LoopNetClient | None = None
         self._meta_ai: MetaAiClient | None = None
-        self._perplexity: PerplexityClient | None = None
         self._chatgpt: ChatGPTClient | None = None
         self._copilot: CopilotClient | None = None
         self._gemini: GeminiClient | None = None
@@ -1018,13 +1016,6 @@ class ScrapeBadger:
         if self._idealista is None:
             self._idealista = IdealistaClient(self._base_client)
         return self._idealista
-
-    @property
-    def perplexity(self) -> PerplexityClient:
-        """Access Perplexity API operations. (Generated from the OpenAPI spec.)"""
-        if self._perplexity is None:
-            self._perplexity = PerplexityClient(self._base_client)
-        return self._perplexity
 
     @property
     def airbnb(self) -> AirbnbClient:

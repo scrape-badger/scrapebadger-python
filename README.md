@@ -159,14 +159,14 @@ For an agent trial key, `await client.account.get_account_info()` carries an `ag
 
 ## Async requests and webhooks
 
-Slow calls can run asynchronously: AI asks such as Perplexity, ChatGPT or Gemini take 15–40 s, sometimes over a minute. `client.requests.submit` sends any `/v1` call with `Prefer: respond-async`. You get a `request_id` at once and the result later, by polling (free) or by a signed webhook. The call is billed once, when it completes; a call that never completes is not billed. Results are kept for about 15 minutes.
+Slow calls can run asynchronously: AI asks such as ChatGPT or Gemini take 15–40 s, sometimes over a minute. `client.requests.submit` sends any `/v1` call with `Prefer: respond-async`. You get a `request_id` at once and the result later, by polling (free) or by a signed webhook. The call is billed once, when it completes; a call that never completes is not billed. Results are kept for about 15 minutes.
 
 ```python
 from scrapebadger import ScrapeBadger
 
 async with ScrapeBadger(api_key="your-api-key") as client:
     req = await client.requests.submit(
-        "/v1/perplexity/ask",
+        "/v1/chatgpt/ask",
         params={"prompt": "best crm for startups", "country": "us"},
         callback_url="https://example.com/hooks/scrapebadger",
         idempotency_key="crm-question-42",  # a re-submit with this key never runs or bills twice

@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
 BASE = "https://api.test.scrapebadger.com"
-ASK = f"{BASE}/v1/perplexity/ask"
+ASK = f"{BASE}/v1/chatgpt/ask"
 
 
 @pytest.fixture
@@ -94,7 +94,7 @@ class TestSubmit:
     async def test_202_is_running_and_sends_async_headers(self, sb: ScrapeBadger) -> None:
         route = respx.get(ASK).mock(return_value=accepted())
         req = await sb.requests.submit(
-            "/v1/perplexity/ask",
+            "/v1/chatgpt/ask",
             params={"prompt": "best crm", "country": None},
             callback_url="https://example.com/hook",
             idempotency_key="crm-1",
@@ -118,7 +118,7 @@ class TestSubmit:
     @respx.mock
     async def test_200_inline_is_completed(self, sb: ScrapeBadger) -> None:
         route = respx.get(ASK).mock(return_value=completed())
-        req = await sb.requests.submit("perplexity/ask", params={"prompt": "x"}, wait=30)
+        req = await sb.requests.submit("chatgpt/ask", params={"prompt": "x"}, wait=30)
 
         assert req.status == "completed"
         assert req.running is False
@@ -138,7 +138,7 @@ class TestSubmit:
     @respx.mock
     async def test_without_wait_or_callback_uses_api_default(self, sb: ScrapeBadger) -> None:
         route = respx.get(ASK).mock(return_value=accepted())
-        await sb.requests.submit("/v1/perplexity/ask", params={"prompt": "x"})
+        await sb.requests.submit("/v1/chatgpt/ask", params={"prompt": "x"})
         assert route.calls.last.request.headers["Prefer"] == "respond-async"
 
     @respx.mock
@@ -154,7 +154,7 @@ class TestSubmit:
     @respx.mock
     async def test_idempotent_replay_sets_replayed(self, sb: ScrapeBadger) -> None:
         respx.get(ASK).mock(return_value=completed(**{"Idempotent-Replayed": "true"}))
-        req = await sb.requests.submit("/v1/perplexity/ask", idempotency_key="crm-1")
+        req = await sb.requests.submit("/v1/chatgpt/ask", idempotency_key="crm-1")
 
         assert req.replayed is True
         assert req.status == "completed"
@@ -163,7 +163,7 @@ class TestSubmit:
     @respx.mock
     async def test_idempotent_replay_of_running_call(self, sb: ScrapeBadger) -> None:
         respx.get(ASK).mock(return_value=accepted(**{"Idempotent-Replayed": "true"}))
-        req = await sb.requests.submit("/v1/perplexity/ask", idempotency_key="crm-1")
+        req = await sb.requests.submit("/v1/chatgpt/ask", idempotency_key="crm-1")
 
         assert req.replayed is True
         assert req.status == "running"
@@ -176,7 +176,7 @@ class TestSubmit:
             )
         )
         with pytest.raises(ScrapeBadgerError) as exc:
-            await sb.requests.submit("/v1/perplexity/ask", idempotency_key="crm-1")
+            await sb.requests.submit("/v1/chatgpt/ask", idempotency_key="crm-1")
         assert exc.value.status_code == 409
         assert exc.value.response_data["error"] == "idempotency_key_reused"
 
@@ -188,20 +188,20 @@ class TestSubmit:
             )
         )
         with pytest.raises(ScrapeBadgerError) as exc:
-            await sb.requests.submit("/v1/perplexity/ask", callback_url="http://x")
+            await sb.requests.submit("/v1/chatgpt/ask", callback_url="http://x")
         assert exc.value.status_code == 400
 
     @pytest.mark.parametrize("wait", [-1, 121, 2.5, True])
     async def test_rejects_bad_wait(self, sb: ScrapeBadger, wait: object) -> None:
         with pytest.raises(ValueError, match="wait"):
-            await sb.requests.submit("/v1/perplexity/ask", wait=wait)  # type: ignore[arg-type]
+            await sb.requests.submit("/v1/chatgpt/ask", wait=wait)  # type: ignore[arg-type]
 
     @pytest.mark.parametrize("key", ["", "has space", "é", "x" * 201])
     async def test_rejects_bad_idempotency_key(self, sb: ScrapeBadger, key: str) -> None:
         with pytest.raises(ValueError, match="idempotency_key"):
-            await sb.requests.submit("/v1/perplexity/ask", idempotency_key=key)
+            await sb.requests.submit("/v1/chatgpt/ask", idempotency_key=key)
 
-    @pytest.mark.parametrize("path", ["", "https://scrapebadger.com/v1/perplexity/ask"])
+    @pytest.mark.parametrize("path", ["", "https://scrapebadger.com/v1/chatgpt/ask"])
     async def test_rejects_bad_path(self, sb: ScrapeBadger, path: str) -> None:
         with pytest.raises(ValueError, match="path"):
             await sb.requests.submit(path)
@@ -212,7 +212,7 @@ class TestSubmit:
     ) -> None:
         route = respx.get(ASK).mock(side_effect=httpx.ReadTimeout("lost"))
         with pytest.raises(httpx.ReadTimeout):
-            await sb_retry.requests.submit("/v1/perplexity/ask")
+            await sb_retry.requests.submit("/v1/chatgpt/ask")
         assert route.call_count == 1  # a resend could start (and bill) a second call
 
     @respx.mock
@@ -220,7 +220,7 @@ class TestSubmit:
         self, sb_retry: ScrapeBadger, no_sleep: AsyncMock
     ) -> None:
         route = respx.get(ASK).mock(side_effect=[httpx.ConnectError("refused"), accepted()])
-        req = await sb_retry.requests.submit("/v1/perplexity/ask")
+        req = await sb_retry.requests.submit("/v1/chatgpt/ask")
         assert req.status == "running"
         assert route.call_count == 2
 
@@ -234,7 +234,7 @@ class TestSubmit:
                 accepted(**{"Idempotent-Replayed": "true"}),
             ]
         )
-        req = await sb_retry.requests.submit("/v1/perplexity/ask", idempotency_key="k-1")
+        req = await sb_retry.requests.submit("/v1/chatgpt/ask", idempotency_key="k-1")
         assert route.call_count == 2
         assert req.replayed is True
 
@@ -248,7 +248,7 @@ class TestSubmit:
             )
         )
         with pytest.raises(ServerError):
-            await sb_retry.requests.submit("/v1/perplexity/ask", idempotency_key="k-1")
+            await sb_retry.requests.submit("/v1/chatgpt/ask", idempotency_key="k-1")
         assert route.call_count == 1  # a stored result can't change
 
 
@@ -456,7 +456,7 @@ class TestAccount:
                     "deliveries": [
                         {
                             "request_id": "req-1",
-                            "endpoint": "/v1/perplexity/ask",
+                            "endpoint": "/v1/chatgpt/ask",
                             "state": "delivered",
                             "attempts": 1,
                             "last_status": 200,
@@ -476,7 +476,7 @@ class TestAccount:
         assert isinstance(result, WebhookDeliveries)
         assert result.window_hours == 24
         assert result.deliveries[0].state == "delivered"
-        assert result.deliveries[0].endpoint == "/v1/perplexity/ask"
+        assert result.deliveries[0].endpoint == "/v1/chatgpt/ask"
 
     @respx.mock
     async def test_restricted_key_raises_permission_denied(self, sb: ScrapeBadger) -> None:
