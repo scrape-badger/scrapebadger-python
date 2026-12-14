@@ -253,10 +253,10 @@ class ResultsClient:
 
 
 def _api_path(path: str) -> str:
-    """Normalise "perplexity/ask", "/perplexity/ask" or "/v1/perplexity/ask"."""
+    """Normalise "chatgpt/ask", "/chatgpt/ask" or "/v1/chatgpt/ask"."""
     p = path.strip()
     if not p or "://" in p:
-        msg = f"Pass the API path, e.g. '/v1/perplexity/ask', not {path!r}"
+        msg = f"Pass the API path, e.g. '/v1/chatgpt/ask', not {path!r}"
         raise ValueError(msg)
     p = "/" + p.lstrip("/")
     return p if p.startswith("/v1/") else "/v1" + p
@@ -336,7 +336,7 @@ class RequestsClient:
         ```python
         async with ScrapeBadger(api_key="your-key") as client:
             req = await client.requests.submit(
-                "/v1/perplexity/ask",
+                "/v1/chatgpt/ask",
                 params={"prompt": "best crm for startups"},
                 idempotency_key="crm-question-2026-11-18",
             )
@@ -374,7 +374,7 @@ class RequestsClient:
         Example:
             ```python
             req = await client.requests.submit(
-                "/v1/perplexity/ask",
+                "/v1/chatgpt/ask",
                 params={"prompt": "best crm for startups"},
                 callback_url="https://example.com/hooks/scrapebadger",
                 idempotency_key=f"crm-{row_id}",
@@ -383,7 +383,7 @@ class RequestsClient:
             ```
 
         Args:
-            path: The call's path, e.g. "/v1/perplexity/ask" (the "/v1" prefix is
+            path: The call's path, e.g. "/v1/chatgpt/ask" (the "/v1" prefix is
                 optional).
             method: HTTP method of the call ("GET", "POST", ...).
             params: The call's query parameters (None values are dropped).
