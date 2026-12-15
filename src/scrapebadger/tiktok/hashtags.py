@@ -67,6 +67,7 @@ class HashtagsClient:
         region: str = "US",
         count: int = 30,
         cursor: str | None = None,
+        source: str = "auto",
     ) -> VideoListResponse:
         """Get videos tagged with a TikTok hashtag.
 
@@ -76,10 +77,21 @@ class HashtagsClient:
             count: Number of videos to return (1-50). Defaults to 30.
             cursor: Pagination cursor from a prior response's pagination.cursor;
                 omit for the first page.
+            source: Video source. "auto" (default) reads the guest app feed
+                (cookie-free downloadable media, newest videos only, no web
+                ``anchors`` or ``text_language``). "web" reads the web feed:
+                it carries ``anchors`` (e.g. the CapCut "Try this template"
+                anchor) and ``text_language`` and a broader ranked page, but
+                its media URLs are withheld. Set it on the first page.
 
         Returns:
             Video list response with videos and pagination metadata.
         """
-        params: dict[str, Any] = {"region": region, "count": count, "cursor": cursor}
+        params: dict[str, Any] = {
+            "region": region,
+            "count": count,
+            "cursor": cursor,
+            "source": source,
+        }
         response = await self._client.get(f"/v1/tiktok/hashtags/{name}/videos", params=params)
         return VideoListResponse.model_validate(response)

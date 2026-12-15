@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.94.0] - 2026-12-15
+
+### Added
+- `client.tiktok.hashtags.get_videos(...)` and `client.tiktok.music.get_videos(...)` accept `source` (`"auto"` default, or `"web"`). `source="web"` serves the web feed, which carries `anchors` (e.g. the CapCut "Try this template" anchor) and `text_language` and a broader ranked page; the default app feed has cookie-free downloadable media but omits those fields. (SCR-833)
+
+
 ## [0.93.0] - 2026-12-14
 
 ### Removed
