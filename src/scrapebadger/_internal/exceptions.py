@@ -301,6 +301,51 @@ class BlockedError(ValidationError):
         return self.response_data.get("data")
 
 
+class DedicatedAPIRequiredError(ScrapeBadgerError):
+    """Raised when the Web Scraping API refers a page to a dedicated API.
+
+    A ``406`` with ``error == "use_dedicated_api"``: the page is on a site
+    whose ScrapeBadger API reads the site's data directly (for example X,
+    TikTok or Instagram), so the Web Scraping API does not fetch it. Call
+    that API instead. The request was not charged, and retrying it gives the
+    same answer.
+
+    Attributes:
+        dedicated_api: The API to use: ``"twitter"``, ``"tiktok"`` or
+            ``"instagram"``.
+        docs_url: The API's documentation.
+        url: The page that was requested.
+
+    Example:
+        ```python
+        try:
+            page = await client.web.scrape("https://x.com/someone")
+        except DedicatedAPIRequiredError as e:
+            print(f"Use the {e.dedicated_api} API: {e.docs_url}")
+        ```
+    """
+
+    def __init__(
+        self,
+        message: str = "Use the dedicated API for this site",
+        status_code: int = 406,
+        response_data: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message, status_code, response_data)
+
+    @property
+    def dedicated_api(self) -> str | None:
+        return self.response_data.get("dedicated_api")
+
+    @property
+    def docs_url(self) -> str | None:
+        return self.response_data.get("docs_url")
+
+    @property
+    def url(self) -> str | None:
+        return self.response_data.get("url")
+
+
 class ServerError(ScrapeBadgerError):
     """Raised when the server encounters an error.
 

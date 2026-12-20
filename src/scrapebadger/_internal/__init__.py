@@ -5,6 +5,7 @@ from scrapebadger._internal.config import ClientConfig
 from scrapebadger._internal.exceptions import (
     AuthenticationError,
     BlockedError,
+    DedicatedAPIRequiredError,
     InsufficientCreditsError,
     IPNotAllowedError,
     NotFoundError,
@@ -21,6 +22,7 @@ __all__ = [
     "BaseClient",
     "BlockedError",
     "ClientConfig",
+    "DedicatedAPIRequiredError",
     "IPNotAllowedError",
     "InsufficientCreditsError",
     "NotFoundError",

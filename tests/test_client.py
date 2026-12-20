@@ -247,3 +247,57 @@ class TestBlocked:
         err = await self._raise(api_key, {"detail": [{"loc": ["body", "url"], "msg": "required"}]})
         assert isinstance(err, ValidationError)
         assert not isinstance(err, BlockedError)
+
+
+class TestDedicatedAPIRequired:
+    async def _raise(self, api_key: str, status: int, body: dict) -> Exception:
+        import httpx
+
+        from scrapebadger._internal.client import BaseClient
+        from scrapebadger._internal.config import ClientConfig
+
+        calls = 0
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal calls
+            calls += 1
+            return httpx.Response(status, json=body)
+
+        client = BaseClient(ClientConfig(api_key=api_key))
+        client._client = httpx.AsyncClient(
+            transport=httpx.MockTransport(handler), base_url="https://api.test"
+        )
+        with pytest.raises(Exception) as exc:
+            await client.post("/v1/web/scrape", json={"url": "https://x.com/someone"})
+        assert calls == 1  # never retried
+        return exc.value
+
+    async def test_use_dedicated_api_406_raises_typed_error(self, api_key: str) -> None:
+        from scrapebadger import DedicatedAPIRequiredError, ScrapeBadgerError
+
+        docs = "https://docs.scrapebadger.com/api-reference/introduction"
+        err = await self._raise(
+            api_key,
+            406,
+            {
+                "error": "use_dedicated_api",
+                "detail": f"Use the Twitter API instead: {docs}. This request was not charged.",
+                "dedicated_api": "twitter",
+                "docs_url": docs,
+                "url": "https://x.com/someone",
+            },
+        )
+        assert isinstance(err, DedicatedAPIRequiredError)
+        assert isinstance(err, ScrapeBadgerError)
+        assert err.status_code == 406
+        assert err.dedicated_api == "twitter"
+        assert err.docs_url == docs
+        assert err.url == "https://x.com/someone"
+        assert "Twitter API" in str(err)
+
+    async def test_other_406_stays_generic(self, api_key: str) -> None:
+        from scrapebadger import DedicatedAPIRequiredError, ScrapeBadgerError
+
+        err = await self._raise(api_key, 406, {"detail": "Not Acceptable"})
+        assert isinstance(err, ScrapeBadgerError)
+        assert not isinstance(err, DedicatedAPIRequiredError)

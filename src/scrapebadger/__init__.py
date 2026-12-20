@@ -35,6 +35,7 @@ from scrapebadger._internal.exceptions import (
     AsyncRequestTimeoutError,
     AuthenticationError,
     BlockedError,
+    DedicatedAPIRequiredError,
     InsufficientCreditsError,
     IPNotAllowedError,
     NotFoundError,
@@ -1443,6 +1444,7 @@ __all__ = [
     "ColorsResponse",
     "Deal",
     "DealsResponse",
+    "DedicatedAPIRequiredError",
     # Depop
     "DepopCard",
     "DepopClient",

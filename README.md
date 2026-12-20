@@ -236,6 +236,7 @@ from scrapebadger import (
     InsufficientCreditsError,
     NotFoundError,
     ValidationError,
+    DedicatedAPIRequiredError,
     ServerError,
 )
 
@@ -253,6 +254,9 @@ async with ScrapeBadger(api_key="your-key") as client:
         print("User not found")
     except ValidationError as e:
         print(f"Invalid parameters: {e}")
+    except DedicatedAPIRequiredError as e:
+        # client.web.scrape() on an X, TikTok or Instagram page: use that API
+        print(f"Use the {e.dedicated_api} API: {e.docs_url}")
     except ServerError:
         print("Server error, try again later")
     except ScrapeBadgerError as e:

@@ -15,6 +15,7 @@ import httpx
 from scrapebadger._internal.exceptions import (
     AuthenticationError,
     BlockedError,
+    DedicatedAPIRequiredError,
     InsufficientCreditsError,
     IPNotAllowedError,
     NotFoundError,
@@ -176,6 +177,8 @@ class BaseClient:
             PermissionDeniedError: For 403 responses from a key restricted
                 away from the API it called.
             NotFoundError: For 404 responses.
+            DedicatedAPIRequiredError: For a 406 use_dedicated_api (web
+                scraping: the page's site has its own API).
             BlockedError: For a 422 blocking_page_detected (web scraping).
             ValidationError: For other 422 responses.
             RateLimitError: For 429 responses.
@@ -211,6 +214,9 @@ class BaseClient:
 
         if status_code == 404:
             raise NotFoundError(message, status_code, data)
+
+        if status_code == 406 and data.get("error") == "use_dedicated_api":
+            raise DedicatedAPIRequiredError(message, status_code, data)
 
         if status_code == 422 and data.get("error") == "blocking_page_detected":
             raise BlockedError(message, status_code, data)
