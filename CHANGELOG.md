@@ -1,9 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [0.95.0] - 2026-12-20
 
 ### Added
 - `DedicatedAPIRequiredError` (a `ScrapeBadgerError`): the Web Scraping API answers `406` with `error == "use_dedicated_api"` for a page on a site whose own ScrapeBadger API reads the site's data (X, TikTok, Instagram). Its `dedicated_api`, `docs_url` and `url` say which API to call instead. The request was not charged, and the SDK does not retry it.
+
+### Removed
+- Removed: Amazon Rufus API (`client.rufus` and all its methods). The Amazon Rufus API has been deleted; `/v1/rufus/*` answers HTTP 410. (SCR-865)
 
 ## [0.94.0] - 2026-12-15
 
