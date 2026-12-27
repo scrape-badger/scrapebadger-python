@@ -36,7 +36,8 @@ async with ScrapeBadger(api_key="your-key") as client:
     #                                  "Resolving result links" below)
     #   serp["knowledge_graph"]      — title, type, description, attributes
     #   serp["ai_overview"]          — text_blocks (paragraph/heading/list, with
-    #                                  reference_indexes), references, videos
+    #                                  reference_indexes), references (with domain,
+    #                                  link_token, retry_after_seconds), videos
     #   serp["related_questions"]    — People Also Ask: question, rank, type
     #   serp["shopping_results"]     — carousel products with prices and IDs
     #   serp["perspectives"], serp["discussions_and_forums"],

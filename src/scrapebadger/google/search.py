@@ -359,7 +359,9 @@ class SearchClient:
             - `ai_overview`: `text_blocks` (paragraph, heading and list
               blocks; list blocks carry `list_items`) with
               `reference_indexes` (0-based into `references`), and
-              `references` (title, link, source, snippet, logo)
+              `references` (title, link, source, domain, snippet, logo,
+              and `link_token` / `retry_after_seconds` while `link` is a
+              Google redirect: pass the list to :meth:`resolve_all`)
             - `shopping_results`: position, category, title, price,
               extracted_price, original_price, extracted_original_price,
               source, rating, reviews, delivery, extensions, thumbnail,
