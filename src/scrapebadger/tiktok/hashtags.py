@@ -8,14 +8,18 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from scrapebadger.tiktok.models import HashtagResponse, VideoListResponse
+from scrapebadger.tiktok.models import (
+    HashtagNewVideosResponse,
+    HashtagResponse,
+    VideoListResponse,
+)
 
 if TYPE_CHECKING:
     from scrapebadger._internal.client import BaseClient
 
 
 class HashtagsClient:
-    """Client for TikTok hashtag endpoints (detail, videos).
+    """Client for TikTok hashtag endpoints (detail, videos, new videos).
 
     Example:
         ```python
@@ -95,3 +99,45 @@ class HashtagsClient:
         }
         response = await self._client.get(f"/v1/tiktok/hashtags/{name}/videos", params=params)
         return VideoListResponse.model_validate(response)
+
+    async def get_new_videos(
+        self,
+        name: str,
+        *,
+        region: str = "US",
+        within_hours: int = 48,
+        cursor: str | None = None,
+    ) -> HashtagNewVideosResponse:
+        """Poll a TikTok hashtag for videos that earlier polls did not return.
+
+        TikTok has no list of a hashtag by date: this reads its newest videos
+        and returns the ones that are new to you, not every new video.
+
+        Args:
+            name: The hashtag name (without the leading '#').
+            region: Content region. Defaults to "US".
+            within_hours: First poll only: how far back a video counts as new
+                (1-720). Defaults to 48.
+            cursor: ``next_cursor`` of the previous poll; omit on the first.
+
+        Returns:
+            The new videos (possibly none) and the cursor for the next poll.
+
+        Example:
+            ```python
+            cursor = None
+            while True:
+                poll = await client.tiktok.hashtags.get_new_videos("cooking", cursor=cursor)
+                for video in poll.videos:
+                    print(video.url)
+                cursor = poll.next_cursor
+                await asyncio.sleep(3600)
+            ```
+        """
+        params: dict[str, Any] = {
+            "region": region,
+            "within_hours": within_hours,
+            "cursor": cursor,
+        }
+        response = await self._client.get(f"/v1/tiktok/hashtags/{name}/videos/new", params=params)
+        return HashtagNewVideosResponse.model_validate(response)

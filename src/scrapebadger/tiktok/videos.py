@@ -74,6 +74,29 @@ class VideosClient:
         response = await self._client.get(f"/v1/tiktok/videos/{video_id}", params=params)
         return VideoResponse.model_validate(response)
 
+    async def get_by_url(
+        self,
+        url: str,
+        *,
+        region: str = "US",
+    ) -> VideoResponse:
+        """Get full metadata for a TikTok video from its link.
+
+        Args:
+            url: Video link, full or short (``https://vm.tiktok.com/...``).
+            region: Content region. Defaults to "US".
+
+        Returns:
+            Video response with the full video and the resolved region.
+
+        Raises:
+            NotFoundError: If the link leads to no video.
+            ValidationError: If the link is not a TikTok video link.
+        """
+        params: dict[str, Any] = {"url": url, "region": region}
+        response = await self._client.get("/v1/tiktok/videos/by_url", params=params)
+        return VideoResponse.model_validate(response)
+
     async def get_comments(
         self,
         video_id: str,
