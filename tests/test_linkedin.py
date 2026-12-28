@@ -90,6 +90,25 @@ async def test_company_jobs(linkedin: LinkedInClient, mock_base_client: MagicMoc
     assert call[1]["params"]["start"] == 25
 
 
+async def test_company_people(linkedin: LinkedInClient, mock_base_client: MagicMock) -> None:
+    mock_base_client.get.return_value = {
+        "people": [{"id": "ACoAAEXAMPLE1", "public_id": "alex-example", "image": None}],
+        "meta": {
+            "result_count": 1,
+            "total_count": 1052,
+            "page": 2,
+            "has_more": True,
+            "next_page": 3,
+        },
+    }
+    result = await linkedin.company_people("microsoft", title="Engineer", page=2)
+    call = mock_base_client.get.call_args
+    assert call[0][0] == "/v1/linkedin/companies/microsoft/people"
+    assert call[1]["params"] == {"title": "Engineer", "location": None, "page": 2}
+    assert result.people[0].public_id == "alex-example"
+    assert result.meta.next_page == 3
+
+
 async def test_get_company(linkedin: LinkedInClient, mock_base_client: MagicMock) -> None:
     mock_base_client.get.return_value = COMPANY
     result = await linkedin.get_company("microsoft")

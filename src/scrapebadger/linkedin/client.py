@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from scrapebadger.linkedin.models import (
     Company,
+    CompanyPeopleResponse,
     GeoSuggestResponse,
     JobDetail,
     JobsSearchResponse,
@@ -166,6 +167,38 @@ class LinkedInClient:
         params: dict[str, Any] = {"country": country}
         response = await self._client.get(f"/v1/linkedin/companies/{universal_name}", params=params)
         return Company.model_validate(response)
+
+    async def company_people(
+        self,
+        universal_name: str,
+        *,
+        title: str | None = None,
+        location: str | None = None,
+        page: int = 1,
+    ) -> CompanyPeopleResponse:
+        """Get people who work at a company, 10 per page.
+
+        LinkedIn shows at most 1,000 people (100 pages) per search and keeps no
+        fixed order: someone can appear on two pages and others on none. Remove
+        duplicates by ``id`` and split a big company by title or location.
+
+        Args:
+            universal_name: The company's vanity name (the ``/company/{name}``
+                slug), e.g. "microsoft".
+            title: Only people with this job title, e.g. "Engineer".
+            location: Only people in this place, written out in full, e.g.
+                "United Kingdom". ``meta.matched_location`` is the place
+                LinkedIn used.
+            page: Page number, 1-100. Go on while ``meta.has_more`` is true.
+
+        Returns:
+            The people on this page and pagination metadata.
+        """
+        params: dict[str, Any] = {"title": title, "location": location, "page": page}
+        response = await self._client.get(
+            f"/v1/linkedin/companies/{universal_name}/people", params=params
+        )
+        return CompanyPeopleResponse.model_validate(response)
 
     async def get_school(self, universal_name: str, *, country: str = "us") -> School:
         """Get a public school page (name, description, website, counts).
