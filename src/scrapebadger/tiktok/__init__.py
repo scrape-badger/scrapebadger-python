@@ -37,6 +37,7 @@ from scrapebadger.tiktok.models import (
     AdvertiserSearchResponse,
     AdvertiserSuggestion,
     CommentListResponse,
+    HashtagNewVideosResponse,
     HashtagResponse,
     HashtagSearchResponse,
     MusicResponse,
@@ -88,6 +89,7 @@ __all__ = [
     "AdvertiserSuggestion",
     # Response envelopes
     "CommentListResponse",
+    "HashtagNewVideosResponse",
     "HashtagResponse",
     "HashtagSearchResponse",
     "MusicResponse",

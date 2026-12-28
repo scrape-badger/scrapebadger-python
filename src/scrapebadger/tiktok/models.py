@@ -489,6 +489,17 @@ class VideoListResponse(_BaseModel):
     region: str
 
 
+class HashtagNewVideosResponse(_BaseModel):
+    """One poll of a hashtag's new videos."""
+
+    videos: list[TikTokVideo] = Field(default_factory=list)
+    next_cursor: str  # pass it as ``cursor`` with the next poll
+    scanned: int = 0  # videos looked at
+    since_utc: int = 0  # older videos do not count as new (Unix seconds)
+    since_at: str | None = None
+    region: str
+
+
 class CommentListResponse(_BaseModel):
     """Response wrapper for a paginated list of comments."""
 

@@ -818,6 +818,9 @@ from scrapebadger.tiktok.models import (
     CommentListResponse as TikTokCommentListResponse,
 )
 from scrapebadger.tiktok.models import (
+    HashtagNewVideosResponse as TikTokHashtagNewVideosResponse,
+)
+from scrapebadger.tiktok.models import (
     HashtagResponse as TikTokHashtagResponse,
 )
 from scrapebadger.tiktok.models import (
@@ -1358,7 +1361,7 @@ from scrapebadger.zillow.models import (
     ZestimateHistoryPoint as ZillowZestimateHistoryPoint,
 )
 
-__version__ = "0.95.0"
+__version__ = "0.96.0"
 
 __all__ = [
     # TikTok core models
@@ -1746,6 +1749,7 @@ __all__ = [
     "TikTokCommentListResponse",
     "TikTokCursorPage",
     "TikTokHashtag",
+    "TikTokHashtagNewVideosResponse",
     "TikTokHashtagResponse",
     "TikTokHashtagSearchResponse",
     "TikTokMusic",
