@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.97.0] - 2026-12-28
+
+### Added
+- `client.linkedin.company_people(universal_name)`: people who work at a company, 10 per page, with optional `title`, `location` and `page`. LinkedIn shows at most 1,000 people (100 pages) per search and keeps no fixed order: remove duplicates by `id`, and split a big company by title or location. (SCR-893)
+
 ## [0.96.0] - 2026-12-28
 
 ### Added

@@ -18,6 +18,9 @@ from scrapebadger.linkedin.client import LinkedInClient
 from scrapebadger.linkedin.models import (
     Address,
     Company,
+    CompanyPeopleMeta,
+    CompanyPeopleResponse,
+    CompanyPerson,
     CourseInstructor,
     GeoSuggestion,
     GeoSuggestResponse,
@@ -46,6 +49,9 @@ from scrapebadger.linkedin.models import (
 __all__ = [
     "Address",
     "Company",
+    "CompanyPeopleMeta",
+    "CompanyPeopleResponse",
+    "CompanyPerson",
     "CourseInstructor",
     "GeoSuggestResponse",
     "GeoSuggestion",

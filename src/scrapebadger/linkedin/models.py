@@ -61,6 +61,34 @@ class JobsSearchResponse(_BaseModel):
     meta: JobsSearchMeta
 
 
+class CompanyPerson(_BaseModel):
+    """One person who works at a company."""
+
+    id: str
+    public_id: str | None = None
+    name: str | None = None
+    headline: str | None = None
+    location: str | None = None
+    linkedin_url: str | None = None
+    image: str | None = None
+
+
+class CompanyPeopleMeta(_BaseModel):
+    """Pagination metadata of a company's people."""
+
+    result_count: int = 0
+    total_count: int | None = None
+    page: int | None = None
+    has_more: bool = False
+    next_page: int | None = None
+    matched_location: str | None = None
+
+
+class CompanyPeopleResponse(_BaseModel):
+    people: list[CompanyPerson] = Field(default_factory=list)
+    meta: CompanyPeopleMeta
+
+
 class JobDetail(_BaseModel):
     """Full detail for one job posting (guest ``jobPosting/{id}`` fragment)."""
 
