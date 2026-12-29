@@ -178,7 +178,7 @@ class Seller(_BaseModel):
     siret: str | None = None
     activity_sector: str | None = None
     website_url: str | None = None
-    opening_hours: dict[str, Any] | list[Any] | None = None
+    opening_hours: dict[str, Any] | list[Any] | str | None = None
     store_rating_value: float | None = None
     store_ratings_total: int | None = None
     store_reviews: list[StoreRatingReview] = Field(default_factory=list)

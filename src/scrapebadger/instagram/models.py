@@ -16,12 +16,14 @@ from __future__ import annotations
 
 from typing import Any, Generic, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field, model_validator
+
+from scrapebadger._internal.lenient import NullTolerantModel
 
 T = TypeVar("T")
 
 
-class _BaseModel(BaseModel):
+class _BaseModel(NullTolerantModel):
     """Base model with common configuration."""
 
     model_config = ConfigDict(
@@ -29,6 +31,8 @@ class _BaseModel(BaseModel):
         populate_by_name=True,
         extra="ignore",
         str_strip_whitespace=True,
+        # Instagram's numeric ids (``pk``) arrive as numbers on some endpoints.
+        coerce_numbers_to_str=True,
     )
 
 
@@ -213,6 +217,18 @@ class Comment(_BaseModel):
     created_at_utc: float | None = None
     like_count: int = 0
     has_liked: bool = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def _split_created_at(cls, data: Any) -> Any:
+        """The API sends the ISO time as ``created_at_utc``, the epoch as ``created_at_utc_utc``."""
+        if isinstance(data, dict) and isinstance(data.get("created_at_utc"), str):
+            return {
+                **data,
+                "created_at": data.get("created_at") or data["created_at_utc"],
+                "created_at_utc": data.get("created_at_utc_utc"),
+            }
+        return data
 
 
 # =============================================================================

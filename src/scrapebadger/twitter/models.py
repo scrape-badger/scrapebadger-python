@@ -15,7 +15,9 @@ import sys
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import ConfigDict, Field, field_validator
+
+from scrapebadger._internal.lenient import NullTolerantModel
 
 if sys.version_info >= (3, 11):
     from enum import StrEnum
@@ -93,7 +95,7 @@ class CommunitySearchTweetType(StrEnum):
 # =============================================================================
 
 
-class _BaseModel(BaseModel):
+class _BaseModel(NullTolerantModel):
     """Base model with common configuration."""
 
     model_config = ConfigDict(
