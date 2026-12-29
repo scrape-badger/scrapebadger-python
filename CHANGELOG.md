@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.99.1] - 2026-12-29
+
+### Fixed
+- Instagram: posts, reels, videos, tagged and pinned raised a `ValidationError`, because the API sends a post's `pk` as a number. It is read as a string now.
+- Instagram: a comment's `created_at` and `created_at_utc` hold the ISO time and the epoch seconds, as documented. Reading comments raised a `ValidationError` before.
+- Leboncoin: `sellers.get_seller` raised a `ValidationError` for a shop that writes its opening hours as free text.
+- Twitter and Instagram: a flag, count or list that the site sends as `null` (for example `bookmarked`) takes the field's default instead of failing the whole page.
+
 ## [0.99.0] - 2026-12-29
 
 ### Added

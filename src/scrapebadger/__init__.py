@@ -1361,7 +1361,7 @@ from scrapebadger.zillow.models import (
     ZestimateHistoryPoint as ZillowZestimateHistoryPoint,
 )
 
-__version__ = "0.99.0"
+__version__ = "0.99.1"
 
 __all__ = [
     # TikTok core models
