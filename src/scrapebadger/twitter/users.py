@@ -317,8 +317,8 @@ class UsersClient:
         )
         data = response.get("data", {}) or {}
         return UserIds(
-            ids=data.get("ids", []),
-            next_cursor=data.get("next_cursor"),
+            ids=[str(user_id) for user_id in data.get("user_ids") or []],
+            next_cursor=response.get("next_cursor"),
         )
 
     async def get_following_ids(
@@ -346,8 +346,8 @@ class UsersClient:
         )
         data = response.get("data", {}) or {}
         return UserIds(
-            ids=data.get("ids", []),
-            next_cursor=data.get("next_cursor"),
+            ids=[str(user_id) for user_id in data.get("user_ids") or []],
+            next_cursor=response.get("next_cursor"),
         )
 
     async def get_verified_followers(

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.98.1] - 2026-12-29
+
+### Fixed
+- Twitter: `users.get_follower_ids` and `users.get_following_ids` always returned an empty list, because the SDK looked for the ids under the wrong key. They return the ids now, as strings, and the cursor for the next page.
+
 ## [0.98.0] - 2026-12-29
 
 ### Added
