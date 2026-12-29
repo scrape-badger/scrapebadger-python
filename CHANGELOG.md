@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.101.0] - 2026-12-29
+
+### Added
+- Google Shopping: `include_ads` on `google.shopping.search`. When the results page has no sponsored products, they are read from Google's ad preview for the same search and country. `ads_status` says `present`, `absent` or `unavailable`.
+
 ## [0.100.0] - 2026-12-30
 
 ### Added

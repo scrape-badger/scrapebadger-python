@@ -629,6 +629,15 @@ class TestShoppingClient:
         assert kwargs["params"]["sort_by"] == "price_low"
 
     @pytest.mark.asyncio
+    async def test_shopping_include_ads(
+        self, google: GoogleClient, mock_base_client: MagicMock
+    ) -> None:
+        await google.shopping.search("cafea boabe", gl="ro")
+        assert "include_ads" not in mock_base_client.get.call_args.kwargs["params"]
+        await google.shopping.search("cafea boabe", gl="ro", include_ads=True)
+        assert mock_base_client.get.call_args.kwargs["params"]["include_ads"] == "true"
+
+    @pytest.mark.asyncio
     async def test_offers(self, google: GoogleClient, mock_base_client: MagicMock) -> None:
         await google.shopping.offers("0190198001751", gl="us")
         args, kwargs = mock_base_client.get.call_args
