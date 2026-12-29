@@ -1060,7 +1060,15 @@ from scrapebadger.walmart.models import (
 from scrapebadger.walmart.models import (
     Warranty as WalmartWarranty,
 )
-from scrapebadger.web.models import DetectResult, ExtractResult, ScrapeResult, ScreenshotResult
+from scrapebadger.web.models import (
+    DetectResult,
+    ExtractResult,
+    HostPreset,
+    PresetReport,
+    PresetSettings,
+    ScrapeResult,
+    ScreenshotResult,
+)
 from scrapebadger.webhooks import WebhookEvent, parse_event, verify_signature
 from scrapebadger.yahoo.client import YahooClient
 from scrapebadger.yahoo.models import Ad as YahooAd
@@ -1361,7 +1369,7 @@ from scrapebadger.zillow.models import (
     ZestimateHistoryPoint as ZillowZestimateHistoryPoint,
 )
 
-__version__ = "0.99.1"
+__version__ = "0.100.0"
 
 __all__ = [
     # TikTok core models
@@ -1540,8 +1548,9 @@ __all__ = [
     "GumtreeSuggestion",
     "GumtreeTreeNode",
     "GumtreeTreeResponse",
-    "IPNotAllowedError",
     # Immobiliare
+    "HostPreset",
+    "IPNotAllowedError",
     "ImmobiliareAgency",
     "ImmobiliareAgencyAgent",
     "ImmobiliareAgencyListingsResponse",
@@ -1643,6 +1652,8 @@ __all__ = [
     "PostCommentsResponse",
     "PostDetailResponse",
     "PostDuplicatesResponse",
+    "PresetReport",
+    "PresetSettings",
     "Product",
     "ProductDetailResponse",
     "Quote",

@@ -499,3 +499,100 @@ class TestRawContent:
 
         assert result.content == "<html/>"
         mock_base_client.post_raw.assert_not_called()
+
+
+class TestPresets:
+    @staticmethod
+    def client(**answers: object) -> tuple[WebClient, AsyncMock]:
+        from scrapebadger.web.client import WebClient
+
+        base = AsyncMock()
+        for method, answer in answers.items():
+            getattr(base, method).return_value = answer
+        return WebClient(base), base
+
+    async def test_the_new_parameters_reach_the_wire(self) -> None:
+        web, base = self.client(post={"success": True})
+        await web.scrape(
+            "https://a.test",
+            wait_until="networkidle",
+            follow_redirects=False,
+            block_detection=False,
+            preset="off",
+        )
+        assert base.post.call_args.kwargs["json"] == {
+            "url": "https://a.test",
+            "wait_until": "networkidle",
+            "follow_redirects": False,
+            "block_detection": False,
+            "preset": "off",
+        }
+
+    async def test_the_defaults_are_not_sent(self) -> None:
+        web, base = self.client(post={"success": True})
+        await web.extract("https://a.test", "the price")
+        assert set(base.post.call_args.kwargs["json"]) == {
+            "url",
+            "format",
+            "ai_extract",
+            "ai_prompt",
+        }
+
+    async def test_the_answer_says_what_was_used(self) -> None:
+        settings = {
+            "engine": "http",
+            "proxy_tier": "premium",
+            "country": "GB",
+            "anti_bot": False,
+            "credits": 4,
+        }
+        web, _ = self.client(
+            post={
+                "success": True,
+                "url": "https://www.a.test/",
+                "status_code": 200,
+                "requested_url": "http://a.test",
+                "initial_status_code": 301,
+                "redirects": [{"url": "http://a.test", "status_code": 301}],
+                "preset": {
+                    "mode": "enforced",
+                    "applied": True,
+                    "used": {"engine": "http", "proxy_tier": "premium", "country": "GB"},
+                    "ignored": [{"param": "country", "reason": "locked"}],
+                    "recommended": settings,
+                },
+            }
+        )
+        result = await web.scrape("http://a.test", country="US")
+        assert result.initial_status_code == 301
+        assert result.redirects[0]["status_code"] == 301
+        assert result.preset is not None
+        assert result.preset.ignored[0]["param"] == "country"
+        assert result.preset.recommended is not None
+        assert result.preset.recommended.credits == 4
+
+    async def test_the_lookup(self) -> None:
+        web, base = self.client(
+            get={
+                "host": "www.a.test",
+                "mode": "none",
+                "locked": [],
+                "preset": None,
+                "success_rate": None,
+                "requests": 0,
+            }
+        )
+        info = await web.preset("www.a.test")
+        assert base.get.call_args.args == ("/v1/web/presets/www.a.test",)
+        assert (info.mode, info.preset, info.success_rate) == ("none", None, None)
+
+    async def test_a_raw_answer_keeps_the_first_status(self) -> None:
+        web, _ = self.client(
+            post_raw=(
+                b"<p>",
+                {"Content-Type": "text/html", "X-Scrape-Initial-Status-Code": "302"},
+                200,
+            )
+        )
+        result = await web.scrape("http://a.test", raw_content=True)
+        assert result.initial_status_code == 302

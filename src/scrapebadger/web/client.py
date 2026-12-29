@@ -4,8 +4,15 @@ from __future__ import annotations
 
 import warnings
 from typing import TYPE_CHECKING, Any
+from urllib.parse import quote
 
-from scrapebadger.web.models import DetectResult, ExtractResult, ScrapeResult, ScreenshotResult
+from scrapebadger.web.models import (
+    DetectResult,
+    ExtractResult,
+    HostPreset,
+    ScrapeResult,
+    ScreenshotResult,
+)
 
 if TYPE_CHECKING:
     from scrapebadger._internal.client import BaseClient
@@ -96,6 +103,10 @@ class WebClient:
         content_type: str | None = None,
         proxy_tier: str | None = None,
         eval_js: str | None = None,
+        wait_until: str | None = None,
+        follow_redirects: bool = True,
+        block_detection: bool = True,
+        preset: str | None = None,
     ) -> ScrapeResult:
         """Scrape a web page.
 
@@ -150,6 +161,17 @@ class WebClient:
             eval_js: JavaScript run in the loaded page after navigation and
                 waits; its return value replaces the page HTML in ``content``.
                 Browser rendering only.
+            wait_until: When a rendered page is ready: "commit",
+                "domcontentloaded" (default), "load" or "networkidle" (no
+                network requests for 500 ms). Needs ``render_js``.
+            follow_redirects: False returns the first answer, such as a 301
+                with its Location header. Plain requests only, so it cannot be
+                combined with browser options.
+            block_detection: False returns whatever the site answered, even a
+                page that looks blocked or empty. It is billed.
+            preset: How to use the settings known to work for the site:
+                "auto" (default) lets your parameters win, "prefer" lets the
+                preset win, "off" does not use it. See ``preset()``.
 
         Returns:
             ScrapeResult with page content and metadata.
@@ -213,6 +235,14 @@ class WebClient:
             body["proxy_tier"] = proxy_tier
         if eval_js is not None:
             body["eval_js"] = eval_js
+        if wait_until is not None:
+            body["wait_until"] = wait_until
+        if not follow_redirects:
+            body["follow_redirects"] = False
+        if not block_detection:
+            body["block_detection"] = False
+        if preset is not None:
+            body["preset"] = preset
 
         if raw_content:
             return await self._scrape_raw(body)
@@ -261,7 +291,21 @@ class WebClient:
             duration_ms=_int("x-scrape-duration-ms"),
             retries_used=_int("x-scrape-retries"),
             content_length=_int("x-scrape-content-length") or len(payload),
+            initial_status_code=_int("x-scrape-initial-status-code") or None,
         )
+
+    async def preset(self, host: str) -> HostPreset:
+        """Look up the settings recommended for a site. Free.
+
+        Args:
+            host: The site's host, e.g. "www.example.com".
+
+        Returns:
+            HostPreset with the recommended settings and their price, which of
+            them are fixed on this host, and how often they got the page.
+        """
+        response = await self._client.get(f"/v1/web/presets/{quote(host, safe='')}")
+        return HostPreset.model_validate(response)
 
     async def extract(
         self,
@@ -290,6 +334,10 @@ class WebClient:
         content_type: str | None = None,
         proxy_tier: str | None = None,
         eval_js: str | None = None,
+        wait_until: str | None = None,
+        follow_redirects: bool = True,
+        block_detection: bool = True,
+        preset: str | None = None,
     ) -> ScrapeResult:
         """Extract structured data from a web page using AI.
 
@@ -325,6 +373,17 @@ class WebClient:
             eval_js: JavaScript run in the loaded page after navigation and
                 waits; its return value replaces the page HTML in ``content``.
                 Browser rendering only.
+            wait_until: When a rendered page is ready: "commit",
+                "domcontentloaded" (default), "load" or "networkidle" (no
+                network requests for 500 ms). Needs ``render_js``.
+            follow_redirects: False returns the first answer, such as a 301
+                with its Location header. Plain requests only, so it cannot be
+                combined with browser options.
+            block_detection: False returns whatever the site answered, even a
+                page that looks blocked or empty. It is billed.
+            preset: How to use the settings known to work for the site:
+                "auto" (default) lets your parameters win, "prefer" lets the
+                preset win, "off" does not use it. See ``preset()``.
 
         Returns:
             ScrapeResult with ai_extraction field containing extracted data.
@@ -353,6 +412,10 @@ class WebClient:
             content_type=content_type,
             proxy_tier=proxy_tier,
             eval_js=eval_js,
+            wait_until=wait_until,
+            follow_redirects=follow_redirects,
+            block_detection=block_detection,
+            preset=preset,
             ai_extract=True,
             ai_prompt=prompt,
         )

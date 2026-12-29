@@ -12,6 +12,56 @@ if TYPE_CHECKING:
     import os
 
 
+class PresetSettings(BaseModel):
+    """The settings recommended for a site."""
+
+    model_config = ConfigDict(frozen=True)
+
+    engine: str = "auto"
+    """``http`` (a plain request), ``browser`` or ``auto``."""
+    proxy_tier: str = "simple"
+    country: str | None = None
+    anti_bot: bool = False
+    credits: int = 0
+    """What a plain request with these settings usually costs."""
+
+
+class HostPreset(BaseModel):
+    """A site's preset, from ``web.preset()``."""
+
+    model_config = ConfigDict(frozen=True)
+
+    host: str = ""
+    mode: str = "none"
+    """``none``, ``recommended`` (your own parameters win over it) or
+    ``enforced`` (the settings in ``locked`` always apply)."""
+    locked: list[str] = Field(default_factory=list)
+    """What a request cannot change here: ``engine``, ``proxy``, ``country``,
+    ``headers``."""
+    preset: PresetSettings | None = None
+    rendering: PresetSettings | None = None
+    """What a request that renders runs on instead, on a site whose preset is a
+    plain request. None when nothing special is known."""
+    success_rate: float | None = None
+    """Share of recent requests with the preset that returned the page (0 to 1).
+    None when there were too few."""
+    requests: int = 0
+
+
+class PresetReport(BaseModel):
+    """What a site's preset did to one request."""
+
+    model_config = ConfigDict(frozen=True)
+
+    mode: str = "none"
+    applied: bool = False
+    used: dict[str, Any] = Field(default_factory=dict)
+    """The ``engine``, ``proxy_tier`` and ``country`` that fetched the page."""
+    ignored: list[dict[str, Any]] = Field(default_factory=list)
+    """Your parameters that were not used here: ``param`` and ``reason``."""
+    recommended: PresetSettings | None = None
+
+
 class ScrapeResult(BaseModel):
     """Result from a web scrape request."""
 
@@ -57,6 +107,15 @@ class ScrapeResult(BaseModel):
     ``action``, ``selector``, ``ok``, ``error``, ``url`` (the page URL right
     after the step). Execution stops at the first failed step; a failed step is
     a free ``422 js_scenario_failed``. None when no scenario ran."""
+    requested_url: str | None = None
+    """The URL as you sent it. ``url`` is the page it ended on."""
+    initial_status_code: int | None = None
+    """Status of the first answer: 301 for a redirected URL, whose page has its
+    own in ``status_code``."""
+    redirects: list[dict[str, Any]] = Field(default_factory=list)
+    """The redirects before the page, in order: ``url`` and ``status_code``."""
+    preset: PresetReport | None = None
+    """What the site's preset did to this request. None with ``raw_content=True``."""
 
 
 class DetectResult(BaseModel):
