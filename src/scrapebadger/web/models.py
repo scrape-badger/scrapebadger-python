@@ -39,6 +39,9 @@ class HostPreset(BaseModel):
     """What a request cannot change here: ``engine``, ``proxy``, ``country``,
     ``headers``."""
     preset: PresetSettings | None = None
+    rendering: PresetSettings | None = None
+    """What a request that renders runs on instead, on a site whose preset is a
+    plain request. None when nothing special is known."""
     success_rate: float | None = None
     """Share of recent requests with the preset that returned the page (0 to 1).
     None when there were too few."""
