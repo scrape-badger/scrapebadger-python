@@ -11,7 +11,7 @@ import sys
 from datetime import datetime  # noqa: TC003 (Pydantic needs this at runtime)
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 if sys.version_info >= (3, 11):
     from enum import StrEnum
@@ -89,12 +89,18 @@ class StreamMonitor(_BaseModel):
         id: UUID of the monitor.
         name: Human-readable label.
         usernames: Lowercased Twitter handles being monitored.
-        poll_interval_seconds: How often the monitor polls (float seconds).
+        poll_interval_seconds: How often the monitor polls (float seconds), or
+            None: the API no longer returns it.
         status: Current lifecycle state.
         status_reason: Human-readable reason for non-active status (None if active).
         webhook_url: HTTPS delivery URL, or None.
         webhook_secret_set: Whether a webhook signing secret is configured.
-        estimated_credits_per_hour: Projected credit burn rate.
+        filter_types: Tweet types delivered ("original", "quote", "reply",
+            "retweet"), or None for every type.
+        credits_per_account_per_day: Credits charged per watched account per day.
+        estimated_credits_per_day: Projected credits per day for the monitor.
+        estimated_credits_per_hour: Projected credit burn rate. The API no
+            longer returns it; use ``estimated_credits_per_day``.
         pricing_tier: Tier label (Ultra, High, Standard, Low, Minimal).
         created_at: ISO timestamp of creation.
         updated_at: ISO timestamp of last modification.
@@ -113,11 +119,14 @@ class StreamMonitor(_BaseModel):
     id: str
     name: str
     usernames: list[str] = Field(default_factory=list)
-    poll_interval_seconds: float
+    poll_interval_seconds: float | None = None
     status: MonitorStatus
     status_reason: str | None = None
     webhook_url: str | None = None
     webhook_secret_set: bool = False
+    filter_types: list[str] | None = None
+    credits_per_account_per_day: float = 0.0
+    estimated_credits_per_day: float = 0.0
     estimated_credits_per_hour: float = 0.0
     pricing_tier: str = ""
     created_at: datetime
@@ -439,7 +448,9 @@ class FilterRuleResponseList(_BaseModel):
     Attributes:
         rules: The filter rules on this page.
         total: Total count across all pages.
-        limit: Maximum items per page.
+        page: Current page number (1-indexed).
+        page_size: Number of items per page.
+        limit: Same as ``page_size``.
         offset: Number of items skipped.
 
     Example:
@@ -453,8 +464,19 @@ class FilterRuleResponseList(_BaseModel):
 
     rules: list[FilterRuleResponse] = Field(default_factory=list)
     total: int
-    limit: int
-    offset: int
+    page: int = 1
+    page_size: int = 20
+    limit: int = 20
+    offset: int = 0
+
+    @model_validator(mode="before")
+    @classmethod
+    def _derive_limit_and_offset(cls, data: Any) -> Any:
+        """The API answers with ``page`` and ``page_size`` only."""
+        if not isinstance(data, dict) or "page_size" not in data:
+            return data
+        size = data["page_size"]
+        return {"limit": size, "offset": (data.get("page", 1) - 1) * size, **data}
 
 
 class FilterRuleDeliveryLog(_BaseModel):

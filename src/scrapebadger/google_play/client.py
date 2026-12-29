@@ -24,12 +24,14 @@ class GooglePlayClient:
         params = {k: v for k, v in {"country": country, "lang": lang}.items() if v is not None}
         return await self._client.get(f"/v1/google-play/apps/{app_id}", params=params)
 
-    async def get_app_permissions(self, app_id: str, *, lang: str = "en") -> dict[str, Any]:
+    async def get_app_permissions(
+        self, app_id: str, *, lang: str = "en", country: str = "US"
+    ) -> dict[str, Any]:
         """Get app permissions.
 
         Generated from the OpenAPI spec; returns the raw response dict.
         """
-        params = {k: v for k, v in {"lang": lang}.items() if v is not None}
+        params = {k: v for k, v in {"lang": lang, "country": country}.items() if v is not None}
         return await self._client.get(f"/v1/google-play/apps/{app_id}/permissions", params=params)
 
     async def get_app_reviews(

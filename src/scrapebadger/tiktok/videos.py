@@ -104,6 +104,7 @@ class VideosClient:
         region: str = "US",
         count: int = 20,
         cursor: str | None = None,
+        username: str | None = None,
     ) -> CommentListResponse:
         """Get top-level comments on a TikTok video.
 
@@ -113,11 +114,18 @@ class VideosClient:
             count: Number of comments to return (1-50). Defaults to 20.
             cursor: Pagination cursor from a prior response's pagination.cursor;
                 omit for the first page.
+            username: Username of the video's author; makes the lookup faster and
+                more reliable.
 
         Returns:
             Comment list response with comments and pagination metadata.
         """
-        params: dict[str, Any] = {"region": region, "count": count, "cursor": cursor}
+        params: dict[str, Any] = {
+            "region": region,
+            "count": count,
+            "cursor": cursor,
+            "username": username,
+        }
         response = await self._client.get(f"/v1/tiktok/videos/{video_id}/comments", params=params)
         return CommentListResponse.model_validate(response)
 
@@ -129,6 +137,7 @@ class VideosClient:
         region: str = "US",
         count: int = 20,
         cursor: str | None = None,
+        username: str | None = None,
     ) -> CommentListResponse:
         """Get replies to a TikTok comment (best-effort).
 
@@ -139,6 +148,8 @@ class VideosClient:
             count: Number of replies to return (1-50). Defaults to 20.
             cursor: Pagination cursor from a prior response's pagination.cursor;
                 omit for the first page.
+            username: Username of the video's author; makes the lookup faster and
+                more reliable.
 
         Returns:
             Comment list response with the reply comments and pagination metadata.
@@ -148,6 +159,7 @@ class VideosClient:
             "region": region,
             "count": count,
             "cursor": cursor,
+            "username": username,
         }
         response = await self._client.get(
             f"/v1/tiktok/comments/{comment_id}/replies", params=params
@@ -161,6 +173,7 @@ class VideosClient:
         region: str = "US",
         count: int = 16,
         cursor: str | None = None,
+        username: str | None = None,
     ) -> VideoListResponse:
         """Get TikTok's related videos for a given video.
 
@@ -169,11 +182,13 @@ class VideosClient:
             region: Content region. Defaults to "US".
             cursor: Opaque continuation cursor; expires after 15 minutes.
             count: Number of related videos to return (1-50). Defaults to 16.
+            username: Username of the video's author; makes the lookup faster and
+                more reliable.
 
         Returns:
             Video list response with related videos and pagination metadata.
         """
-        params: dict[str, Any] = {"region": region, "count": count}
+        params: dict[str, Any] = {"region": region, "count": count, "username": username}
         if cursor is not None:
             params["cursor"] = cursor
         response = await self._client.get(f"/v1/tiktok/videos/{video_id}/related", params=params)
@@ -184,17 +199,20 @@ class VideosClient:
         video_id: str,
         *,
         region: str = "US",
+        username: str | None = None,
     ) -> TranscriptResponse:
         """Get subtitle/caption tracks for a TikTok video.
 
         Args:
             video_id: The TikTok video/post id.
             region: Content region. Defaults to "US".
+            username: Username of the video's author; makes the lookup faster and
+                more reliable.
 
         Returns:
             Transcript response with subtitle tracks and the voice-to-text string.
         """
-        params: dict[str, Any] = {"region": region}
+        params: dict[str, Any] = {"region": region, "username": username}
         response = await self._client.get(f"/v1/tiktok/videos/{video_id}/transcript", params=params)
         return TranscriptResponse.model_validate(response)
 

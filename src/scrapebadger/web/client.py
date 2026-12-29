@@ -91,6 +91,11 @@ class WebClient:
         screenshot_full_page: bool = False,
         window_width: int | None = None,
         window_height: int | None = None,
+        method: str | None = None,
+        request_body: str | None = None,
+        content_type: str | None = None,
+        proxy_tier: str | None = None,
+        eval_js: str | None = None,
     ) -> ScrapeResult:
         """Scrape a web page.
 
@@ -136,6 +141,15 @@ class WebClient:
                 scrollable page instead of the viewport.
             window_width: Browser viewport width in pixels (320-3840).
             window_height: Browser viewport height in pixels (240-4320).
+            method: HTTP method (default GET). POST, PUT and PATCH need
+                ``request_body``.
+            request_body: Raw body for POST, PUT and PATCH, as a string.
+            content_type: Content-Type of ``request_body`` (default
+                ``application/json``).
+            proxy_tier: Proxy pool: "simple" (default), "premium" or "ultra".
+            eval_js: JavaScript run in the loaded page after navigation and
+                waits; its return value replaces the page HTML in ``content``.
+                Browser rendering only.
 
         Returns:
             ScrapeResult with page content and metadata.
@@ -189,6 +203,16 @@ class WebClient:
             body["window_width"] = window_width
         if window_height is not None:
             body["window_height"] = window_height
+        if method is not None:
+            body["method"] = method
+        if request_body is not None:
+            body["request_body"] = request_body
+        if content_type is not None:
+            body["content_type"] = content_type
+        if proxy_tier is not None:
+            body["proxy_tier"] = proxy_tier
+        if eval_js is not None:
+            body["eval_js"] = eval_js
 
         if raw_content:
             return await self._scrape_raw(body)
@@ -261,6 +285,11 @@ class WebClient:
         anti_bot: bool = False,
         escalate: bool = False,
         max_cost: int | None = None,
+        method: str | None = None,
+        request_body: str | None = None,
+        content_type: str | None = None,
+        proxy_tier: str | None = None,
+        eval_js: str | None = None,
     ) -> ScrapeResult:
         """Extract structured data from a web page using AI.
 
@@ -287,6 +316,15 @@ class WebClient:
             anti_bot: Whether to enable anti-bot solving.
             escalate: Whether to escalate to more powerful engines on failure.
             max_cost: Maximum credit cost.
+            method: HTTP method (default GET). POST, PUT and PATCH need
+                ``request_body``.
+            request_body: Raw body for POST, PUT and PATCH, as a string.
+            content_type: Content-Type of ``request_body`` (default
+                ``application/json``).
+            proxy_tier: Proxy pool: "simple" (default), "premium" or "ultra".
+            eval_js: JavaScript run in the loaded page after navigation and
+                waits; its return value replaces the page HTML in ``content``.
+                Browser rendering only.
 
         Returns:
             ScrapeResult with ai_extraction field containing extracted data.
@@ -310,6 +348,11 @@ class WebClient:
             anti_bot=anti_bot,
             escalate=escalate,
             max_cost=max_cost,
+            method=method,
+            request_body=request_body,
+            content_type=content_type,
+            proxy_tier=proxy_tier,
+            eval_js=eval_js,
             ai_extract=True,
             ai_prompt=prompt,
         )

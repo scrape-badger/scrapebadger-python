@@ -151,7 +151,7 @@ async def test_geo_suggest(linkedin: LinkedInClient, mock_base_client: MagicMock
     assert isinstance(result, GeoSuggestResponse)
     call = mock_base_client.get.call_args
     assert call[0][0] == "/v1/linkedin/geo/suggest"
-    assert call[1]["params"] == {"query": "New York", "type": "geo"}
+    assert call[1]["params"] == {"query": "New York", "type": "geo", "country": "us"}
 
 
 async def test_health(linkedin: LinkedInClient, mock_base_client: MagicMock) -> None:

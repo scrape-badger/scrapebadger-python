@@ -58,6 +58,9 @@ class SearchClient:
         min_price: float | None = None,
         max_price: float | None = None,
         free_shipping: bool | None = None,
+        location: str | None = None,
+        language: str | None = None,
+        postal_code: str | None = None,
     ) -> SearchResponse:
         """Search an eBay marketplace for active listings.
 
@@ -74,6 +77,10 @@ class SearchClient:
             min_price: Minimum price filter.
             max_price: Maximum price filter.
             free_shipping: Restrict to listings with free shipping.
+            location: Item location ("domestic", "worldwide").
+            language: Item language aspect ("english", "japanese", "chinese", "korean").
+            postal_code: Buyer's postal code, in the marketplace's own country,
+                that delivery is priced for.
 
         Returns:
             Search response with matching results, facets, and pagination metadata.
@@ -106,6 +113,9 @@ class SearchClient:
             "min_price": min_price,
             "max_price": max_price,
             "free_shipping": free_shipping,
+            "location": location,
+            "language": language,
+            "postal_code": postal_code,
         }
         response = await self._client.get("/v1/ebay/search", params=params)
         return SearchResponse.model_validate(response)
@@ -218,6 +228,8 @@ class SearchClient:
         condition: str | None = None,
         min_price: float | None = None,
         max_price: float | None = None,
+        location: str | None = None,
+        language: str | None = None,
     ) -> SearchResponse:
         """Search completed/sold listings — eBay's sold-price history.
 
@@ -244,6 +256,8 @@ class SearchClient:
             condition: Item condition ("new", "open_box", "refurbished", "used", "for_parts").
             min_price: Minimum price filter.
             max_price: Maximum price filter.
+            location: Item location ("domestic", "worldwide").
+            language: Item language aspect ("english", "japanese", "chinese", "korean").
 
         Returns:
             Search response with sold results (``sold=True``) and pagination metadata.
@@ -271,6 +285,8 @@ class SearchClient:
             "condition": condition,
             "min_price": min_price,
             "max_price": max_price,
+            "location": location,
+            "language": language,
         }
         response = await self._client.get("/v1/ebay/completed", params=params)
         return SearchResponse.model_validate(response)

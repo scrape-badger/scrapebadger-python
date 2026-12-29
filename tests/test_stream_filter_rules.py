@@ -380,19 +380,15 @@ class TestStreamClientFilterRules:
         assert result.total == 1
 
         call_params = mock_base_client.get.call_args[1]["params"]
-        assert call_params["limit"] == 20
-        assert call_params["offset"] == 0
-        assert "status" not in call_params
+        assert call_params == {"page": 1, "page_size": 20}
 
     async def test_list_filter_rules_with_status_filter(
         self, stream_client: StreamClient, mock_base_client: MagicMock
     ) -> None:
         mock_base_client.get.return_value = FILTER_RULE_RESPONSE_LIST
-        await stream_client.list_filter_rules(status="active", limit=10, offset=5)
+        await stream_client.list_filter_rules(status="active", limit=10, offset=20)
         call_params = mock_base_client.get.call_args[1]["params"]
-        assert call_params["status"] == "active"
-        assert call_params["limit"] == 10
-        assert call_params["offset"] == 5
+        assert call_params == {"status": "active", "page": 3, "page_size": 10}
 
     async def test_list_filter_rules_no_status_when_none(
         self, stream_client: StreamClient, mock_base_client: MagicMock

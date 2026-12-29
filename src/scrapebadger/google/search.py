@@ -88,6 +88,8 @@ class SearchClient:
         sourceid: str | None = None,
         ie: str | None = None,
         user_agent: str | None = None,
+        require_resolved_links: bool = False,
+        pages: Literal[1] = 1,
         output: Literal["html"],
     ) -> str: ...
 
@@ -142,6 +144,8 @@ class SearchClient:
         sourceid: str | None = None,
         ie: str | None = None,
         user_agent: str | None = None,
+        require_resolved_links: bool = False,
+        pages: Literal[1] = 1,
         output: Literal["json"] = "json",
     ) -> dict[str, Any]: ...
 
@@ -196,6 +200,8 @@ class SearchClient:
         sourceid: str | None = None,
         ie: str | None = None,
         user_agent: str | None = None,
+        require_resolved_links: bool = False,
+        pages: int = 1,
         output: Literal["json", "html"],
     ) -> dict[str, Any] | str: ...
 
@@ -249,6 +255,8 @@ class SearchClient:
         sourceid: str | None = None,
         ie: str | None = None,
         user_agent: str | None = None,
+        require_resolved_links: bool = False,
+        pages: int = 1,
         output: Literal["json", "html"] = "json",
     ) -> dict[str, Any] | str:
         """Search Google and get a structured SERP response.
@@ -278,6 +286,15 @@ class SearchClient:
             sourceid: Google source identifier. Defaults to chrome; an empty string omits it.
             ie: Google input encoding hint. Defaults to UTF-8; an empty string omits it.
             user_agent: Custom User-Agent override.
+            require_resolved_links: Return only when every organic result has its
+                own URL: Google redirect links are resolved before the answer is
+                sent. JSON only. The API returns 503 (not billed) when they cannot
+                all be resolved in time; retry, or leave it off and use
+                :meth:`resolve_all` afterwards.
+            pages: Result pages (1-3) to fetch together, from ``start``. More
+                than 1 needs ``output="html"`` and returns a dict whose ``pages``
+                list holds each page's ``html``. Each page is billed as one
+                Search request.
             output: json returns structured results; html returns the raw page.
             q: Search query (supports Google operators like `site:`, `intitle:`).
             gl: Country code (default "us").
@@ -429,7 +446,11 @@ class SearchClient:
             params["expand_related_questions"] = expand_related_questions
         if mode != "full":
             params["mode"] = mode
-        if output == "html":
+        if require_resolved_links:
+            params["require_resolved_links"] = True
+        if pages != 1:
+            params["pages"] = pages
+        elif output == "html":
             body, _, _ = await self._client.get_raw("/v1/google/search", params=params)
             return body.decode("utf-8")
         return await self._client.get("/v1/google/search", params=params)
@@ -482,6 +503,7 @@ class SearchClient:
         sourceid: str | None = None,
         ie: str | None = None,
         user_agent: str | None = None,
+        require_resolved_links: bool = False,
         output: Literal["html"],
     ) -> str: ...
 
@@ -533,6 +555,7 @@ class SearchClient:
         sourceid: str | None = None,
         ie: str | None = None,
         user_agent: str | None = None,
+        require_resolved_links: bool = False,
         output: Literal["json"] = "json",
     ) -> dict[str, Any]: ...
 
@@ -584,6 +607,7 @@ class SearchClient:
         sourceid: str | None = None,
         ie: str | None = None,
         user_agent: str | None = None,
+        require_resolved_links: bool = False,
         output: Literal["json", "html"],
     ) -> dict[str, Any] | str: ...
 
@@ -634,6 +658,7 @@ class SearchClient:
         sourceid: str | None = None,
         ie: str | None = None,
         user_agent: str | None = None,
+        require_resolved_links: bool = False,
         output: Literal["json", "html"] = "json",
     ) -> dict[str, Any] | str:
         """Google Light Search: organic results only, each with its own URL.
@@ -700,6 +725,8 @@ class SearchClient:
             ie: Google input encoding hint. Defaults to UTF-8; an empty string omits it.
             user_agent: Accepted; ``search_metadata.custom_user_agent`` tells
                 whether it was sent. It does not change Light results.
+            require_resolved_links: Accepted for compatibility with
+                :meth:`search`. It has no effect on Light results.
             output: ``"json"`` (default) returns the response below;
                 ``"html"`` returns Google's results page HTML as a string.
 
@@ -791,6 +818,8 @@ class SearchClient:
             "ibp": ibp,
             "uds": uds,
         }
+        if require_resolved_links:
+            params["require_resolved_links"] = True
         if output == "html":
             body, _, _ = await self._client.get_raw("/v1/google/light/search", params=params)
             return body.decode("utf-8")

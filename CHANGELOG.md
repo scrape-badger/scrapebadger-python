@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.98.0] - 2026-12-29
+
+### Added
+- `google.flights.booking_options(selection_token)`: the sellers and prices for one flight offer.
+- Google: `require_resolved_links` on `search.search` (`search.light` accepts it without effect); `pages` on `search.search` (2 or 3 pages in one call, with `output="html"`); `departure_token` and `legs` (multi-city trips) on `flights.search`; `children`, `hl`, `sort_by`, `min_price`, `max_price` and `hotel_class` on `hotels.search`; `adults`, `currency`, `gl` and `hl` on `hotels.details`; `page_token` on `products.detail`, which then needs no `product_id`; `start` on `shopping.search`; `domain` on `shopping.offers`.
+- `web.scrape` and `web.extract`: `method`, `request_body`, `content_type`, `proxy_tier` and `eval_js`.
+- Amazon: `page` on `products.offers`, `mode` on `products.reviews`, `domain` on `reference.categories`. `products.reviews` also takes `max_pages`, `per_star` and `limit`, which the API accepts but ignores.
+- eBay: `location` and `language` on `search.search` and `search.completed`; `postal_code` on `search.search` and `items.get_item`.
+- Twitter: `cursor` on `tweets.get_by_id`; `filter_types` on `stream.create_monitor` and `stream.update_monitor`; `page` and `page_size` on `stream.list_filter_rules`.
+- TikTok: `username` on `videos.get_comments`, `videos.get_comment_replies`, `videos.get_related` and `videos.get_transcript`.
+- `reddit.posts.trending`: `sort` and `time_filter`.
+- `instagram.search.top`: `cursor`; `instagram.search.users`: `amount`.
+- `youtube.channels.get_shorts`: `include_published_at`.
+- `chatgpt.ask.ask`: `image_base64`.
+- `naver.products.get`: `include_detail`.
+- `depop.search` and `depop.get_user_products`: `cursor`, and `next_cursor` in the response `meta`.
+- `immobiliare.get_agency_listings`: `contract`.
+- `linkedin.geo_suggest`: `country`.
+- `app_store.get_developer_apps`: `limit`; `google_play.get_app_permissions`: `country`.
+
+### Fixed
+- `twitter.stream` monitor and filter-rule list methods no longer fail on the API's current response. `StreamMonitor.poll_interval_seconds` is now optional, because the API no longer returns it; `filter_types`, `credits_per_account_per_day` and `estimated_credits_per_day` are new.
+- `twitter.stream.list_filter_rules`: `limit` and `offset` had no effect. They now select the page that holds the offset.
+
 ## [0.97.0] - 2026-12-28
 
 ### Added

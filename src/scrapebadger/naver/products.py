@@ -53,6 +53,7 @@ class ProductsClient:
         broadcast_id: str | None = None,
         live_channel_id: str | None = None,
         query: str | None = None,
+        include_detail: bool = False,
     ) -> ProductDetailResponse:
         """Get full product detail (PDP).
 
@@ -64,6 +65,8 @@ class ProductsClient:
             broadcast_id: SmartStore partial-enrich only.
             live_channel_id: SmartStore partial-enrich only.
             query: SmartStore partial-enrich only (m.search query matched to the card).
+            include_detail: SmartStore only: also return the full description
+                (images, HTML, text) and every option. Slower: up to a few minutes.
 
         Returns:
             Product detail response.
@@ -76,6 +79,8 @@ class ProductsClient:
             "live_channel_id": live_channel_id,
             "query": query,
         }
+        if include_detail:
+            params["include_detail"] = True
         response = await self._client.get(f"/v1/naver/products/{product_no}", params=params)
         return ProductDetailResponse.model_validate(response)
 

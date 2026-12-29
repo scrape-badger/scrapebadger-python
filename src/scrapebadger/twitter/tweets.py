@@ -47,11 +47,12 @@ class TweetsClient:
         """
         self._client = client
 
-    async def get_by_id(self, tweet_id: str) -> Tweet:
+    async def get_by_id(self, tweet_id: str, *, cursor: str | None = None) -> Tweet:
         """Get a single tweet by ID.
 
         Args:
             tweet_id: The tweet ID to fetch.
+            cursor: Pagination cursor for the tweet's conversation.
 
         Returns:
             The tweet data.
@@ -66,7 +67,9 @@ class TweetsClient:
             print(f"@{tweet.username}: {tweet.text}")
             ```
         """
-        response = await self._client.get(f"/v1/twitter/tweets/tweet/{tweet_id}")
+        response = await self._client.get(
+            f"/v1/twitter/tweets/tweet/{tweet_id}", params={"cursor": cursor}
+        )
         return Tweet.model_validate(response)
 
     async def get_by_ids(self, tweet_ids: list[str]) -> PaginatedResponse[Tweet]:

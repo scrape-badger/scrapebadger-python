@@ -38,9 +38,17 @@ class SearchClient:
     def __init__(self, client: BaseClient) -> None:
         self._client = client
 
-    async def users(self, query: str) -> Paginated[UserShort]:
-        """Search accounts by name/username."""
-        return await self._search("users", query, UserShort)
+    async def users(self, query: str, *, amount: int = 20) -> Paginated[UserShort]:
+        """Search accounts by name/username.
+
+        Args:
+            query: The search text.
+            amount: Most users to return (1-100). Defaults to 20.
+        """
+        response = await self._client.get(
+            "/v1/instagram/search/users", params={"query": query, "amount": amount}
+        )
+        return Paginated[UserShort].model_validate(response)
 
     async def hashtags(self, query: str) -> Paginated[Hashtag]:
         """Search hashtags."""
@@ -58,13 +66,14 @@ class SearchClient:
         """Search music/audio tracks."""
         return await self._search("music", query, Audio)
 
-    async def top(self, query: str) -> dict[str, Any]:
+    async def top(self, query: str, *, cursor: str | None = None) -> dict[str, Any]:
         """Get blended "top" results (users, hashtags, and places).
 
         Returns the raw envelope — the top tab mixes entity types, so it is
-        surfaced as-is rather than a single typed list.
+        surfaced as-is rather than a single typed list. Pass the ``cursor`` of
+        the previous answer to get the next page.
         """
-        params: dict[str, Any] = {"query": query}
+        params: dict[str, Any] = {"query": query, "cursor": cursor}
         return await self._client.get("/v1/instagram/search/top", params=params)
 
     async def autocomplete(self, query: str) -> dict[str, Any]:

@@ -73,12 +73,14 @@ class AppStoreClient:
         }
         return await self._client.get("/v1/app-store/charts", params=params)
 
-    async def get_developer_apps(self, artist_id: str, *, country: str = "us") -> dict[str, Any]:
+    async def get_developer_apps(
+        self, artist_id: str, *, country: str = "us", limit: int = 50
+    ) -> dict[str, Any]:
         """Get developer apps.
 
         Generated from the OpenAPI spec; returns the raw response dict.
         """
-        params = {k: v for k, v in {"country": country}.items() if v is not None}
+        params = {k: v for k, v in {"country": country, "limit": limit}.items() if v is not None}
         return await self._client.get(f"/v1/app-store/developers/{artist_id}", params=params)
 
     async def list_genres(self) -> dict[str, Any]:

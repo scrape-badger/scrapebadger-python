@@ -143,6 +143,7 @@ class ChannelsClient:
         continuation: str | None = None,
         gl: str | None = None,
         hl: str | None = None,
+        include_published_at: bool = False,
     ) -> ChannelTabResponse:
         """List a channel's Shorts.
 
@@ -151,6 +152,8 @@ class ChannelsClient:
             continuation: Pagination token from a previous page.
             gl: Content region (US, GB, DE…).
             hl: UI language.
+            include_published_at: Also look up when each Short was published.
+                Slower.
 
         Returns:
             A tab response with Shorts items and a continuation token.
@@ -161,6 +164,8 @@ class ChannelsClient:
             ```
         """
         params: dict[str, Any] = {"continuation": continuation, "gl": gl, "hl": hl}
+        if include_published_at:
+            params["include_published_at"] = True
         response = await self._client.get(
             f"/v1/youtube/channels/{channel_id}/shorts", params=params
         )

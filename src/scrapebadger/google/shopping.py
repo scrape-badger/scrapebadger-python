@@ -49,6 +49,7 @@ class ShoppingClient:
         lr: str | None = None,
         tbs: str | None = None,
         shoprs: str | None = None,
+        start: int | None = None,
     ) -> dict[str, Any]:
         """Search Google Shopping for products.
 
@@ -68,6 +69,7 @@ class ShoppingClient:
             lr: Language restrict (``"lang_en"`` …).
             tbs: Raw Google ``tbs`` filter string.
             shoprs: Google internal ``shoprs`` helper token.
+            start: Number of results to skip.
 
         Returns:
             Response with ``results`` (title, price.value + extracted_price,
@@ -102,6 +104,8 @@ class ShoppingClient:
             params["tbs"] = tbs
         if shoprs:
             params["shoprs"] = shoprs
+        if start is not None:
+            params["start"] = start
         return await self._client.get("/v1/google/shopping/search", params=params)
 
     async def offers(
@@ -111,6 +115,7 @@ class ShoppingClient:
         gl: str | None = None,
         hl: str = "en",
         catalog_id: str | None = None,
+        domain: str = "google.com",
     ) -> dict[str, Any]:
         """Multi-seller Google Shopping prices for a product by barcode or catalog id.
 
@@ -126,6 +131,7 @@ class ShoppingClient:
             hl: Language code.
             catalog_id: Google Shopping catalog id. Exactly one of
                 ``barcode`` / ``catalog_id`` is required.
+            domain: Google domain (e.g. "google.com", "google.co.uk").
 
         Returns:
             Response with ``barcode`` or ``catalog_id`` (+ ``total_offers``),
@@ -136,7 +142,7 @@ class ShoppingClient:
             Returns a 400 unless exactly one identifier is passed, 422 for an
             invalid/checksum-failing barcode, 404 if nothing resolves.
         """
-        params: dict[str, Any] = {"hl": hl}
+        params: dict[str, Any] = {"hl": hl, "domain": domain}
         if barcode is not None:
             params["barcode"] = barcode
         if catalog_id is not None:
