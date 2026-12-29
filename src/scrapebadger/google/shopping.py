@@ -50,6 +50,7 @@ class ShoppingClient:
         tbs: str | None = None,
         shoprs: str | None = None,
         start: int | None = None,
+        include_ads: bool = False,
     ) -> dict[str, Any]:
         """Search Google Shopping for products.
 
@@ -70,6 +71,12 @@ class ShoppingClient:
             tbs: Raw Google ``tbs`` filter string.
             shoprs: Google internal ``shoprs`` helper token.
             start: Number of results to skip.
+            include_ads: When True and the results page has no sponsored
+                products, read them from Google's ad preview for the same
+                search and country. ``ads_status`` then says ``"present"``,
+                ``"absent"`` (Google sent the preview and it had none) or
+                ``"unavailable"`` (a retry may return them). First page only.
+                Adds a few seconds when the preview is needed.
 
         Returns:
             Response with ``results`` (title, price.value + extracted_price,
@@ -106,6 +113,8 @@ class ShoppingClient:
             params["shoprs"] = shoprs
         if start is not None:
             params["start"] = start
+        if include_ads:
+            params["include_ads"] = "true"
         return await self._client.get("/v1/google/shopping/search", params=params)
 
     async def offers(
