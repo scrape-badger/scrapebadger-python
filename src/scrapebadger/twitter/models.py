@@ -640,7 +640,7 @@ class UserIds(_BaseModel):
         ```
     """
 
-    ids: list[int] = Field(default_factory=list)
+    ids: list[str] = Field(default_factory=list)
     next_cursor: str | None = None
 
 

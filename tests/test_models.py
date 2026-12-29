@@ -176,7 +176,7 @@ class TestUserIdsModel:
 
     def test_user_ids(self) -> None:
         """Test UserIds model."""
-        ids = UserIds(ids=[1, 2, 3, 4, 5], next_cursor="abc123")
+        ids = UserIds(ids=["1", "2", "3", "4", "5"], next_cursor="abc123")
         assert len(ids.ids) == 5
         assert ids.next_cursor == "abc123"
 
