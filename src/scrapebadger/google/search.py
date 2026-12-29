@@ -64,6 +64,7 @@ class SearchClient:
         uds: str | None = None,
         ai_overview: bool = False,
         expand_related_questions: bool | int | None = None,
+        include_ads: bool = False,
         mode: Literal["full", "fast"] = "full",
         google_domain: str | None = None,
         lat: float | None = None,
@@ -120,6 +121,7 @@ class SearchClient:
         uds: str | None = None,
         ai_overview: bool = False,
         expand_related_questions: bool | int | None = None,
+        include_ads: bool = False,
         mode: Literal["full", "fast"] = "full",
         google_domain: str | None = None,
         lat: float | None = None,
@@ -176,6 +178,7 @@ class SearchClient:
         uds: str | None = None,
         ai_overview: bool = False,
         expand_related_questions: bool | int | None = None,
+        include_ads: bool = False,
         mode: Literal["full", "fast"] = "full",
         google_domain: str | None = None,
         lat: float | None = None,
@@ -231,6 +234,7 @@ class SearchClient:
         uds: str | None = None,
         ai_overview: bool = False,
         expand_related_questions: bool | int | None = None,
+        include_ads: bool = False,
         mode: Literal["full", "fast"] = "full",
         google_domain: str | None = None,
         lat: float | None = None,
@@ -338,6 +342,14 @@ class SearchClient:
                 billed. Adds about a second per question. Upgrades
                 ``mode="fast"`` to ``"full"``. Not accepted by
                 ``/v1/google/light/search``.
+            include_ads: When True and the results page has no text ads, read
+                them from Google's ad preview for the same search, country
+                and location. ``search_metadata.ads_status`` then says
+                ``"present"``, ``"absent"`` (Google sent the preview and it
+                had no ads) or ``"unavailable"`` (a retry may return them).
+                Those ads' ``link`` is the advertiser's website. First page
+                of JSON results only. Adds a few seconds when the preview is
+                needed. Upgrades ``mode="fast"`` to ``"full"``.
             mode: ``"full"`` (default) returns the complete SERP with every
                 block — organic, ads, knowledge graph, People Also Ask, AI
                 Overview, local pack, news, related searches, videos.
@@ -444,6 +456,8 @@ class SearchClient:
             if not 0 < expand_related_questions <= 99:
                 raise ValueError("expand_related_questions must be True or an integer 0-99")
             params["expand_related_questions"] = expand_related_questions
+        if include_ads:
+            params["include_ads"] = True
         if mode != "full":
             params["mode"] = mode
         if require_resolved_links:

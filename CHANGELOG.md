@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.99.0] - 2026-12-29
+
+### Added
+- Google Search: `include_ads` on `google.search.search`. When the results page has no text ads, they are read from Google's ad preview for the same search, country and location. `search_metadata.ads_status` says `present`, `absent` or `unavailable`.
+
 ## [0.98.1] - 2026-12-29
 
 ### Fixed
