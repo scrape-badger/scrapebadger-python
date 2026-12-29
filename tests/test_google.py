@@ -153,6 +153,15 @@ class TestSearchClient:
         assert "expand_related_questions" not in params
 
     @pytest.mark.asyncio
+    async def test_search_include_ads(
+        self, google: GoogleClient, mock_base_client: MagicMock
+    ) -> None:
+        await google.search.search("crm software")
+        assert "include_ads" not in mock_base_client.get.call_args.kwargs["params"]
+        await google.search.search("crm software", include_ads=True)
+        assert mock_base_client.get.call_args.kwargs["params"]["include_ads"] is True
+
+    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         ("value", "sent"),
         [(True, "true"), (2, 2), (99, 99)],

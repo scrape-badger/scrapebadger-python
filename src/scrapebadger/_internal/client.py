@@ -60,7 +60,7 @@ T = TypeVar("T")
 _CONCURRENCY_ERRORS = frozenset({"concurrency_limit_exceeded", "trial_concurrency"})
 
 # User agent for SDK requests
-SDK_VERSION = "0.98.1"
+SDK_VERSION = "0.99.0"
 USER_AGENT = f"scrapebadger-python/{SDK_VERSION}"
 
 
