@@ -215,6 +215,7 @@ class ImmobiliareClient:
         *,
         market: str = "it",
         page: int = 1,
+        contract: str = "sale",
     ) -> AgencyListingsResponse:
         """Get an agency's active listings (25 per page).
 
@@ -222,6 +223,7 @@ class ImmobiliareClient:
             agency_id: The Immobiliare agency id.
             market: "it", "es", "gr", or "lu". Defaults to "it".
             page: Page number (>= 1). Defaults to 1.
+            contract: "sale" or "rent". Defaults to "sale".
 
         Returns:
             Agency-listings response with ``listings`` and pagination.
@@ -232,7 +234,7 @@ class ImmobiliareClient:
             print(result.count, len(result.listings))
             ```
         """
-        params: dict[str, Any] = {"market": market, "page": page}
+        params: dict[str, Any] = {"market": market, "contract": contract, "page": page}
         response = await self._client.get(
             f"/v1/immobiliare/agencies/{agency_id}/listings", params=params
         )

@@ -57,12 +57,19 @@ class PostsClient:
         *,
         limit: int = 25,
         after: str | None = None,
+        sort: str = "hot",
+        time_filter: str | None = None,
     ) -> TrendingPostsResponse:
         """Get currently trending Reddit posts.
 
         Args:
             limit: Number of posts to return (1-100). Defaults to 25.
             after: Pagination cursor from a previous response.
+            sort: Sort order — "hot", "new", "top", "rising", "controversial"
+                or "best". Defaults to "hot".
+            time_filter: Time window for "top" and "controversial" sort —
+                "hour", "day", "week", "month", "year", "all". The API
+                default is "day".
 
         Returns:
             TrendingPostsResponse with trending posts.
@@ -78,6 +85,8 @@ class PostsClient:
             ```
         """
         params: dict[str, Any] = {
+            "sort": sort,
+            "t": time_filter,
             "limit": limit,
             "after": after,
         }

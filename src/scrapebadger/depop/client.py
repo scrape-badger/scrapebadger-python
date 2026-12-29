@@ -86,6 +86,7 @@ class DepopClient:
         conditions: str | None = None,
         gender: str | None = None,
         sort: str | None = None,
+        cursor: str | None = None,
     ) -> SearchResponse:
         """Search Depop for products.
 
@@ -103,6 +104,8 @@ class DepopClient:
             conditions: Comma-separated condition filter.
             gender: Gender filter.
             sort: Sort order.
+            cursor: ``meta.next_cursor`` of the previous page, to get the next
+                one. Takes the place of ``page``.
 
         Returns:
             Search response with matching product cards and pagination.
@@ -135,6 +138,7 @@ class DepopClient:
             "conditions": conditions,
             "gender": gender,
             "sort": sort,
+            "cursor": cursor,
         }
         response = await self._client.get("/v1/depop/search", params=params)
         return SearchResponse.model_validate(response)
@@ -196,6 +200,7 @@ class DepopClient:
         market: str = "us",
         per_page: int = 24,
         page: int = 1,
+        cursor: str | None = None,
     ) -> UserProductsResponse:
         """Get a Depop seller's product grid.
 
@@ -205,6 +210,8 @@ class DepopClient:
                 nz). Defaults to "us".
             per_page: Cards per page. Defaults to 24.
             page: Page number (``page``-based pagination). Defaults to 1.
+            cursor: ``meta.next_cursor`` of the previous page, to get the next
+                one. Takes the place of ``page``.
 
         Returns:
             User products response with the seller's product cards and
@@ -225,6 +232,7 @@ class DepopClient:
             "market": market,
             "per_page": per_page,
             "page": page,
+            "cursor": cursor,
         }
         response = await self._client.get(f"/v1/depop/users/{username}/products", params=params)
         return UserProductsResponse.model_validate(response)

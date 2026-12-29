@@ -41,12 +41,15 @@ class ItemsClient:
         item_id: str,
         *,
         domain: str = "com",
+        postal_code: str | None = None,
     ) -> ItemDetailResponse:
         """Get a single eBay listing's full detail.
 
         Args:
             item_id: The eBay item id.
             domain: eBay marketplace domain (e.g. "com", "de"). Defaults to "com".
+            postal_code: Buyer's postal code, in the marketplace's own country,
+                that delivery is priced for.
 
         Returns:
             Item detail response including images, shipping, seller, and item specifics.
@@ -62,7 +65,7 @@ class ItemsClient:
             print(f"{item.title}: {item.price.raw if item.price else 'N/A'}")
             ```
         """
-        params: dict[str, Any] = {"domain": domain}
+        params: dict[str, Any] = {"domain": domain, "postal_code": postal_code}
         response = await self._client.get(f"/v1/ebay/items/{item_id}", params=params)
         return ItemDetailResponse.model_validate(response)
 

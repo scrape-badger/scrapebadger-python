@@ -38,7 +38,7 @@ class ProductsClient:
 
     async def detail(
         self,
-        product_id: str,
+        product_id: str | None = None,
         *,
         q: str | None = None,
         gl: str = "us",
@@ -51,13 +51,15 @@ class ProductsClient:
         include_offers: bool = False,
         include_variants: bool = False,
         resolve_deep_urls: bool = False,
+        page_token: str | None = None,
     ) -> dict[str, Any]:
         """Get deep product details from Google's immersive product page.
 
         Args:
             product_id: Google Shopping ``gpcid``. Shopping search results
                 expose this as the ``gpcid`` field on each tile (falling
-                back to a hash when Google didn't surface one).
+                back to a hash when Google didn't surface one). Required
+                unless ``page_token`` is given.
             q: Original search query text — optional; when provided it
                 helps build the ``/async/oapv`` context blob for richer
                 responses, but the backend accepts lookups by product_id
@@ -82,6 +84,9 @@ class ProductsClient:
                 merchants (Zappos, GOAT, Academy, …) still get their
                 homepage because their click-through URLs are signed by
                 Google's aclk redirect and can't be reproduced server-side.
+            page_token: The ``page_token`` of a Shopping search result. It
+                carries the product, query and market, so ``product_id`` and
+                ``q`` are not needed with it.
 
         Returns:
             Response with ``title``, ``brand``, ``rating``,
@@ -97,6 +102,8 @@ class ProductsClient:
         }
         if q is not None:
             params["q"] = q
+        if page_token is not None:
+            params["page_token"] = page_token
         if catalog_id:
             params["catalog_id"] = catalog_id
         if image_docid:

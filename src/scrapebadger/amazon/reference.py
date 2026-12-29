@@ -53,8 +53,11 @@ class ReferenceClient:
         response = await self._client.get("/v1/amazon/markets")
         return MarketsResponse.model_validate(response)
 
-    async def categories(self) -> CategoriesResponse:
+    async def categories(self, *, domain: str = "com") -> CategoriesResponse:
         """Get the reference department / category aliases.
+
+        Args:
+            domain: Amazon marketplace domain (e.g. "com", "de"). Defaults to "com".
 
         Returns:
             Categories response with all category aliases.
@@ -66,5 +69,5 @@ class ReferenceClient:
                 print(f"{c.name}: {c.alias}")
             ```
         """
-        response = await self._client.get("/v1/amazon/categories")
+        response = await self._client.get("/v1/amazon/categories", params={"domain": domain})
         return CategoriesResponse.model_validate(response)

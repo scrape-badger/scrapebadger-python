@@ -916,7 +916,9 @@ class TestReferenceClient:
         mock_base_client.get.return_value = CATEGORIES_RESPONSE
         result = await reference_client.categories()
         assert isinstance(result, CategoriesResponse)
-        mock_base_client.get.assert_called_once_with("/v1/amazon/categories")
+        mock_base_client.get.assert_called_once_with(
+            "/v1/amazon/categories", params={"domain": "com"}
+        )
 
 
 # ===========================================================================

@@ -82,6 +82,7 @@ class ProductsClient:
         *,
         domain: str = "com",
         zip: str | None = None,
+        page: int = 1,
     ) -> OffersResponse:
         """Get all-seller offers (and the buybox winner) for an ASIN.
 
@@ -89,6 +90,7 @@ class ProductsClient:
             asin: The product ASIN.
             domain: Amazon marketplace domain (e.g. "com", "de"). Defaults to "com".
             zip: Delivery ZIP / postal code for localized price & availability.
+            page: Offer page (1-indexed), 10 offers each. Defaults to 1.
 
         Returns:
             Offers response with the buybox winner and full offer list.
@@ -101,7 +103,7 @@ class ProductsClient:
                       f"{offer.price.raw if offer.price else '?'}")
             ```
         """
-        params: dict[str, Any] = {"domain": domain, "zip": zip}
+        params: dict[str, Any] = {"domain": domain, "zip": zip, "page": page}
         response = await self._client.get(f"/v1/amazon/products/{asin}/offers", params=params)
         return OffersResponse.model_validate(response)
 
@@ -115,6 +117,10 @@ class ProductsClient:
         star: str | None = None,
         verified_only: bool | None = None,
         media_only: bool | None = None,
+        mode: str | None = None,
+        max_pages: int | None = None,
+        per_star: bool | None = None,
+        limit: int | None = None,
     ) -> ReviewsResponse:
         """Get product reviews for an ASIN.
 
@@ -126,6 +132,12 @@ class ProductsClient:
             star: Filter by star rating (e.g. "five_star", "one_star").
             verified_only: Restrict to verified-purchase reviews.
             media_only: Restrict to reviews containing images / video.
+            mode: "public" (the API default): the reviews Amazon shows to
+                visitors who are not signed in. "full" is no longer available
+                (422, not billed).
+            max_pages: No effect: belonged to ``mode="full"``.
+            per_star: No effect: belonged to ``mode="full"``.
+            limit: No effect: belonged to ``mode="full"``.
 
         Returns:
             Reviews response with reviews, aggregate rating, and breakdown.
@@ -146,6 +158,10 @@ class ProductsClient:
             "star": star,
             "verified_only": verified_only,
             "media_only": media_only,
+            "mode": mode,
+            "max_pages": max_pages,
+            "per_star": per_star,
+            "limit": limit,
         }
         response = await self._client.get(f"/v1/amazon/products/{asin}/reviews", params=params)
         return ReviewsResponse.model_validate(response)

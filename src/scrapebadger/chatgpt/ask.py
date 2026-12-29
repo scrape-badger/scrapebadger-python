@@ -44,6 +44,7 @@ class AskClient:
         country: str = "US",
         web_search: WebSearchMode = "auto",
         image_url: str | None = None,
+        image_base64: str | None = None,
     ) -> AskResponse:
         """Ask ChatGPT a question and get the answer with its sources.
 
@@ -59,9 +60,14 @@ class AskClient:
                 to 5 MB). An image ask takes noticeably longer — allow 90-150s.
                 It will NOT generate an image: anonymous chatgpt.com gates that
                 behind a login.
+            image_base64: The image to attach, base64-encoded, instead of
+                ``image_url``. The request is then sent as a POST.
 
         Returns:
             The answer, its citations, and the full retrieved search set.
+
+        Raises:
+            ValueError: If both ``image_url`` and ``image_base64`` are given.
 
         Example:
             ```python
@@ -75,6 +81,9 @@ class AskClient:
                 print(f"{'*' if source.cited else ' '} {source.url}")
             ```
         """
+        if image_url and image_base64:
+            msg = "provide at most one of image_url or image_base64"
+            raise ValueError(msg)
         params: dict[str, object] = {
             "prompt": prompt,
             "country": country,
@@ -82,5 +91,9 @@ class AskClient:
         }
         if image_url is not None:
             params["image_url"] = image_url
+        if image_base64 is not None:
+            params["image_base64"] = image_base64
+            response = await self._client.post("/v1/chatgpt/ask", json=params)
+            return AskResponse.model_validate(response)
         response = await self._client.get("/v1/chatgpt/ask", params=params)
         return AskResponse.model_validate(response)

@@ -276,17 +276,20 @@ class LinkedInClient:
         response = await self._client.get(f"/v1/linkedin/learning/{course_slug}", params=params)
         return LearningCourse.model_validate(response)
 
-    async def geo_suggest(self, query: str, *, type: str = "geo") -> GeoSuggestResponse:
+    async def geo_suggest(
+        self, query: str, *, type: str = "geo", country: str = "us"
+    ) -> GeoSuggestResponse:
         """Resolve a name to LinkedIn ids (job-search ``geo_id``/``company_id``).
 
         Args:
             query: Location or company text, e.g. "London".
             type: ``geo`` | ``company``. Defaults to "geo".
+            country: Country of the request, a two-letter code. Defaults to "us".
 
         Returns:
             Suggestions with their LinkedIn ids.
         """
-        params: dict[str, Any] = {"query": query, "type": type}
+        params: dict[str, Any] = {"query": query, "type": type, "country": country}
         response = await self._client.get("/v1/linkedin/geo/suggest", params=params)
         return GeoSuggestResponse.model_validate(response)
 

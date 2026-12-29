@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING, Any, Literal
 
 if TYPE_CHECKING:
@@ -62,6 +63,8 @@ class FlightsClient:
         stops: StopsFilter = "any",
         max_price: int | None = None,
         sort_by: SortBy = "top",
+        departure_token: str | None = None,
+        legs: list[dict[str, str]] | str | None = None,
     ) -> dict[str, Any]:
         """Search Google Flights for available itineraries.
 
@@ -88,6 +91,13 @@ class FlightsClient:
                 own price floor, typical range, and price history — slower,
                 and falls back to the "top" set under load. Round-trip
                 initial search only.
+            departure_token: The ``departure_token`` of a round-trip offer.
+                Returns the return flights for that outbound flight
+                (round-trip only).
+            legs: The 2-5 flights of a ``trip_type="multi_city"`` trip, each
+                ``{"departure_id", "arrival_id", "date"}`` (or the same as a
+                JSON string). ``departure_id``, ``arrival_id`` and
+                ``outbound_date`` must still be given but are then ignored.
 
         Returns:
             Response with `best_flights[]`, `other_flights[]`,
@@ -113,4 +123,42 @@ class FlightsClient:
             params["return_date"] = return_date
         if max_price is not None:
             params["max_price"] = max_price
+        if departure_token is not None:
+            params["departure_token"] = departure_token
+        if legs is not None:
+            params["legs"] = legs if isinstance(legs, str) else json.dumps(legs)
         return await self._client.get("/v1/google/flights/search", params=params)
+
+    async def booking_options(
+        self,
+        selection_token: str,
+        *,
+        currency: str = "USD",
+        gl: str = "us",
+        hl: str = "en",
+    ) -> dict[str, Any]:
+        """Get the sellers and prices for one flight offer.
+
+        Args:
+            selection_token: The ``selection_token`` of a :meth:`search` offer
+                (one-way, or a round trip with both flights chosen).
+            currency: ISO-4217 currency code (default "USD").
+            gl: Country code.
+            hl: Language of the returned ``booking_url``.
+
+        Example:
+            ```python
+            flights = await client.google.flights.search(
+                "JFK", "LHR", "2027-06-15", trip_type="one_way"
+            )
+            token = flights["best_flights"][0]["selection_token"]
+            options = await client.google.flights.booking_options(token)
+            ```
+        """
+        params: dict[str, Any] = {
+            "selection_token": selection_token,
+            "currency": currency,
+            "gl": gl,
+            "hl": hl,
+        }
+        return await self._client.get("/v1/google/flights/booking_options", params=params)

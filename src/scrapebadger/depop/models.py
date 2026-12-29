@@ -55,6 +55,7 @@ class SearchMeta(_BaseModel):
     result_count: int = 0
     page: int = 1
     has_more: bool = False
+    next_cursor: str | None = None
 
 
 class SearchResponse(_BaseModel):
