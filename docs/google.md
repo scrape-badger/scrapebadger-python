@@ -532,7 +532,7 @@ look-alikes and lists the `variants` it searched.
 | `videos` | `search(q, *, gl, hl, tbs, safe, page)` | Video search |
 | `finance` | `quote(q, *, hl)` | Stock/index/crypto quote |
 | `ai_mode` | `search(q, *, gl, hl, include_html, location, uule, lat, lon)` | AI-generated answer, optionally localised |
-| `lens` | `search(url, *, gl, hl)` | Visual search by URL |
+| `lens` | `search(url, *, query, gl, hl, product, exact_matches, image_only_fallback)` | Visual search by URL |
 | `products` | `detail(product_id, *, gl, hl)` | Immersive product |
 | `ads` | `search(query, *, advertiser_id, region, format, start_date, end_date, num, cursor)` | Ad creatives |
 | `ads` | `search_advertisers(query, *, num, num_domains, country, fuzzy, cursor)` | Advertiser IDs by name or domain |
