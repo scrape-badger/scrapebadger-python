@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.103.0] - 2026-12-30
+
+### Added
+- Google Lens: `image_only_fallback` on `google.lens.search`. Google does not answer some texts, whatever the image. With this on, such a search returns the matches for the image alone instead of an error. `query_applied` in the response says whether `query` was used.
+
 ## [0.102.0] - 2026-12-30
 
 ### Added

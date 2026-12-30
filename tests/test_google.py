@@ -834,6 +834,18 @@ class TestOtherClients:
         args, kwargs = mock_base_client.get.call_args
         assert args[0] == "/v1/google/lens/search"
         assert kwargs["params"]["url"] == "https://example.com/dog.jpg"
+        assert "image_only_fallback" not in kwargs["params"]
+
+    @pytest.mark.asyncio
+    async def test_lens_image_only_fallback(
+        self, google: GoogleClient, mock_base_client: MagicMock
+    ) -> None:
+        await google.lens.search(
+            "https://example.com/dog.jpg", query="tiktok", image_only_fallback=True
+        )
+        params = mock_base_client.get.call_args.kwargs["params"]
+        assert params["query"] == "tiktok"
+        assert params["image_only_fallback"] == "true"
 
     @pytest.mark.asyncio
     async def test_products(self, google: GoogleClient, mock_base_client: MagicMock) -> None:

@@ -45,6 +45,7 @@ class LensClient:
         product: bool = False,
         visual_matches: bool = True,
         exact_matches: bool = False,
+        image_only_fallback: bool = False,
     ) -> dict[str, Any]:
         """Search Google Lens with a public image URL.
 
@@ -73,6 +74,11 @@ class LensClient:
                 our sampling); when it is unavailable the full grid is
                 returned and ``warnings`` says the filter was not
                 applied, so you never have to guess which you got.
+            image_only_fallback: Google does not answer some texts,
+                whatever the image. ``True`` then returns the matches for
+                the image alone instead of an error, after about 15
+                seconds. ``query_applied`` in the response says whether
+                ``query`` was used, and ``warnings`` says when it was not.
 
         The response carries a ``warnings`` list naming every parameter
         that could not be applied. Check it rather than assuming a filter
@@ -92,4 +98,6 @@ class LensClient:
         params["visual_matches"] = "true" if visual_matches else "false"
         if exact_matches:
             params["exact_matches"] = "true"
+        if image_only_fallback:
+            params["image_only_fallback"] = "true"
         return await self._client.get("/v1/google/lens/search", params=params)
