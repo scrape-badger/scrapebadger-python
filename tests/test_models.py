@@ -65,6 +65,11 @@ class TestTweetModel:
         assert tweet.id == "123"
         assert tweet.text == ""
         assert tweet.favorite_count == 0
+        assert tweet.user_protected is None
+
+    def test_tweet_says_whether_its_author_is_protected(self) -> None:
+        assert Tweet.model_validate({"id": "1", "user_protected": True}).user_protected is True
+        assert Tweet.model_validate({"id": "1", "user_protected": None}).user_protected is None
 
     def test_full_tweet(self, sample_tweet_data: dict[str, Any]) -> None:
         """Test tweet with full data."""

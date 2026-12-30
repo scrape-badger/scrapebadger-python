@@ -284,6 +284,8 @@ class Tweet(_BaseModel):
         user_tweet_count: Author's tweet count.
         user_verified: Author's legacy verification status.
         user_is_blue_verified: Author's Twitter Blue verification status.
+        user_protected: Whether the author's posts are protected (private). None when X
+            does not say.
         user_created_at: Author's account creation date.
 
         favorite_count: Number of likes.
@@ -355,6 +357,7 @@ class Tweet(_BaseModel):
     user_tweet_count: int | None = None
     user_verified: bool | None = None
     user_is_blue_verified: bool | None = None
+    user_protected: bool | None = None
     user_created_at: str | None = None
 
     # Engagement metrics

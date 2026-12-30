@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.102.0] - 2026-12-30
+
+### Added
+- Twitter: `user_protected` on every tweet says whether its author's posts are protected (private). It is `None` when X does not say.
+
 ## [0.101.0] - 2026-12-29
 
 ### Added
