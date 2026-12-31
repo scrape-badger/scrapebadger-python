@@ -105,16 +105,6 @@ class Resource(_BaseModel):
     media_type: int = 0
 
 
-class Highlight(_BaseModel):
-    """A user story highlight reel."""
-
-    pk: str | None = None
-    id: str | None = None
-    title: str = ""
-    media_count: int = 0
-    cover_media_url: str | None = None
-
-
 class Oembed(_BaseModel):
     """oEmbed metadata for a media permalink."""
 
@@ -205,6 +195,17 @@ class Media(_BaseModel):
     url: str = ""
     hashtags: list[str] = Field(default_factory=list)
     mentions: list[str] = Field(default_factory=list)
+
+
+class Highlight(_BaseModel):
+    """A user story highlight reel. ``items`` holds its stories when one is read by ``pk``."""
+
+    pk: str | None = None
+    id: str | None = None
+    title: str = ""
+    media_count: int = 0
+    cover_media_url: str | None = None
+    items: list[Media] = Field(default_factory=list)
 
 
 class Comment(_BaseModel):

@@ -5,8 +5,6 @@ Tests all community-related API endpoints with real API calls.
 
 from __future__ import annotations
 
-import pytest
-
 from scrapebadger import ScrapeBadger
 from scrapebadger.twitter.models import Community, CommunityMember, CommunityTweetType, Tweet
 
@@ -160,25 +158,6 @@ class TestSearchTweets:
         result = await client.twitter.communities.search_tweets(
             test_data.community_id, query="hello", count=10
         )
-
-        assert hasattr(result, "data")
-        assert hasattr(result, "next_cursor")
-
-        if result.data:
-            assert all(isinstance(t, Tweet) for t in result.data)
-
-
-class TestGetTimeline:
-    """Tests for get_timeline method."""
-
-    @pytest.mark.skip(reason="Requires authenticated session with community memberships")
-    async def test_get_timeline_returns_tweets(self, client: ScrapeBadger) -> None:
-        """Test fetching community timeline returns paginated response.
-
-        Note: This test may return empty results if the authenticated
-        account is not a member of any communities.
-        """
-        result = await client.twitter.communities.get_timeline(count=10)
 
         assert hasattr(result, "data")
         assert hasattr(result, "next_cursor")

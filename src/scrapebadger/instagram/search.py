@@ -12,7 +12,6 @@ from scrapebadger.instagram.models import (
     Audio,
     Hashtag,
     Location,
-    Media,
     Paginated,
     UserShort,
 )
@@ -55,12 +54,22 @@ class SearchClient:
         return await self._search("hashtags", query, Hashtag)
 
     async def places(self, query: str) -> Paginated[Location]:
-        """Search places/locations (global ranking)."""
+        """Search places by name.
+
+        Instagram answers with an empty list at present. Use
+        ``instagram.locations.search(lat=..., lng=...)`` for the places near a point.
+        """
         return await self._search("places", query, Location)
 
-    async def reels(self, query: str) -> Paginated[Media]:
-        """Search reels."""
-        return await self._search("reels", query, Media)
+    async def reels(self, query: str, *, cursor: str | None = None) -> dict[str, Any]:
+        """Search reels.
+
+        Returns the raw answer: the reels are under
+        ``reels_serp_modules[].clips[].media``, as Instagram sends them. Pass its
+        ``next_cursor`` as ``cursor`` to get the next page.
+        """
+        params: dict[str, Any] = {"query": query, "cursor": cursor}
+        return await self._client.get("/v1/instagram/search/reels", params=params)
 
     async def music(self, query: str) -> Paginated[Audio]:
         """Search music/audio tracks."""
