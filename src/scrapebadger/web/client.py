@@ -591,6 +591,13 @@ class WebClient:
         """
         return await self._client.post("/v1/web/extract", params=params, json=payload)
 
+    async def get_a_host_s_preset(self, host: str) -> dict[str, Any]:
+        """Get a host's preset.
+
+        Generated from the OpenAPI spec; returns the raw response dict.
+        """
+        return await self._client.get(f"/v1/web/presets/{host}")
+
     async def take_a_screenshot(
         self, *, payload: dict[str, Any] | None = None, params: dict[str, Any] | None = None
     ) -> dict[str, Any]:

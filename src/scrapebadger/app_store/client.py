@@ -103,7 +103,7 @@ class AppStoreClient:
         query: str,
         country: str = "us",
         entity: str = "software",
-        limit: int = 25,
+        limit: int = 50,
         offset: int = 0,
         lang: str | None = None,
     ) -> dict[str, Any]:
