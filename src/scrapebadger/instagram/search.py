@@ -1,6 +1,6 @@
 """Instagram Search API client.
 
-Searches users, hashtags, places, the "top" blended results, reels, and music,
+Searches users, hashtags, the "top" blended results, reels, and music,
 plus a lightweight autocomplete/typeahead.
 """
 
@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING, Any
 from scrapebadger.instagram.models import (
     Audio,
     Hashtag,
-    Location,
     Paginated,
     UserShort,
 )
@@ -52,14 +51,6 @@ class SearchClient:
     async def hashtags(self, query: str) -> Paginated[Hashtag]:
         """Search hashtags."""
         return await self._search("hashtags", query, Hashtag)
-
-    async def places(self, query: str) -> Paginated[Location]:
-        """Search places by name.
-
-        Instagram answers with an empty list at present. Use
-        ``instagram.locations.search(lat=..., lng=...)`` for the places near a point.
-        """
-        return await self._search("places", query, Location)
 
     async def reels(self, query: str, *, cursor: str | None = None) -> dict[str, Any]:
         """Search reels.

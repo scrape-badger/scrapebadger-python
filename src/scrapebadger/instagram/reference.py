@@ -73,25 +73,15 @@ class LocationsClient:
         """Get the most recent media for a location."""
         return await _media(self._client, f"/v1/instagram/locations/{pk}/recent", amount, cursor)
 
-    async def search(
-        self,
-        query: str | None = None,
-        *,
-        lat: float | None = None,
-        lng: float | None = None,
-    ) -> Paginated[Location]:
+    async def search(self, *, lat: float, lng: float) -> Paginated[Location]:
         """Search the places near a point.
 
         The places have no ``pk``. The one the other location methods take is
         ``location.pk`` of a post.
-
-        Args:
-            query: A name. Instagram answers with an empty list for one at present.
-            lat: Latitude of the point.
-            lng: Longitude of the point.
         """
-        params: dict[str, Any] = {"query": query, "lat": lat, "lng": lng}
-        response = await self._client.get("/v1/instagram/locations/search", params=params)
+        response = await self._client.get(
+            "/v1/instagram/locations/search", params={"lat": lat, "lng": lng}
+        )
         return Paginated[Location].model_validate(response)
 
 
