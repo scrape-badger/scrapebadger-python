@@ -154,7 +154,10 @@ class UsersClient:
         amount: int = 100,
         cursor: str | None = None,
     ) -> Paginated[UserShort]:
-        """Search within a user's followers by name/username."""
+        """Search within a user's followers by name/username.
+
+        The matches come in one page: ``amount`` and ``cursor`` have no effect.
+        """
         params: dict[str, Any] = {"query": query, "amount": amount, "cursor": cursor}
         response = await self._client.get(
             f"/v1/instagram/users/{username}/followers/search", params=params
@@ -170,6 +173,16 @@ class UsersClient:
         """Get a user's story highlights."""
         response = await self._client.get(f"/v1/instagram/users/{username}/highlights")
         return Paginated[Highlight].model_validate(response)
+
+    async def story(self, story_pk: str) -> Media:
+        """Get one live story by the ``pk`` that :meth:`stories` gives."""
+        response = await self._client.get(f"/v1/instagram/stories/{story_pk}")
+        return Media.model_validate(response)
+
+    async def highlight(self, highlight_pk: str) -> Highlight:
+        """Get one highlight with its stories, by the ``pk`` that :meth:`highlights` gives."""
+        response = await self._client.get(f"/v1/instagram/highlights/{highlight_pk}")
+        return Highlight.model_validate(response)
 
     async def _paginated_media(
         self, path: str, amount: int, cursor: str | None

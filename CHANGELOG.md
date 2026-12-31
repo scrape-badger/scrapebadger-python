@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.104.0] - 2027-01-01
+
+### Added
+- Instagram: `users.story(story_pk)` reads one live story, `users.highlight(highlight_pk)` one highlight with its stories.
+- Instagram: `lat` and `lng` on `locations.search` give the places near a point. `product` on `audio.trending` says where the audio is used.
+
+### Fixed
+- Instagram: `search.reels` always returned an empty list. It returns the raw answer now, like `search.top`: the reels are under `reels_serp_modules[].clips[].media`. `cursor` gives the next page.
+
+### Removed
+- Twitter: `communities.get_timeline`. The endpoint behind it is gone. Use `communities.get_tweets` for the posts of a community.
+
 ## [0.103.0] - 2026-12-30
 
 ### Added

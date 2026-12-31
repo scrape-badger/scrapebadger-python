@@ -135,6 +135,30 @@ CASES: list[tuple[str, tuple[Any, ...], dict[str, Any], str, dict[str, Any], dic
         {},
     ),
     (
+        "instagram.search.reels",
+        ("nike",),
+        {"cursor": "c"},
+        "GET /v1/instagram/search/reels",
+        {"query": "nike", "cursor": "c"},
+        {},
+    ),
+    (
+        "instagram.locations.search",
+        (),
+        {"lat": 40.7, "lng": -74.0},
+        "GET /v1/instagram/locations/search",
+        {"lat": "40.7", "lng": "-74.0"},
+        {},
+    ),
+    (
+        "instagram.audio.trending",
+        (),
+        {"product": "music_in_feed"},
+        "GET /v1/instagram/audio/trending",
+        {"product": "music_in_feed"},
+        {},
+    ),
+    (
         "google_play.get_app_permissions",
         ("com.a",),
         {"country": "DE"},
@@ -429,3 +453,11 @@ async def test_responses_of_the_stream_endpoints_are_read() -> None:
 async def test_depop_answer_has_the_next_cursor() -> None:
     result, _ = await _call("depop.search", ("nike",), {}, "GET /v1/depop/search", DEPOP)
     assert result.meta.next_cursor == "next"
+
+
+async def test_instagram_highlight_has_its_stories() -> None:
+    answer = {"pk": "1", "title": "Trips", "media_count": 1, "items": [{"pk": "2", "code": "b"}]}
+    highlight, _ = await _call(
+        "instagram.users.highlight", ("1",), {}, "GET /v1/instagram/highlights/1", answer
+    )
+    assert [story.pk for story in highlight.items] == ["2"]

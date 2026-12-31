@@ -376,25 +376,3 @@ class CommunitiesClient:
             max_items=max_items,
         ):
             yield tweet
-
-    async def get_timeline(
-        self,
-        *,
-        count: int = 20,
-        cursor: str | None = None,
-    ) -> PaginatedResponse[Tweet]:
-        """Get the community timeline (tweets from communities you're in).
-
-        Args:
-            count: Number of tweets per page (1-100).
-            cursor: Pagination cursor for fetching more results.
-
-        Returns:
-            Paginated response containing community timeline tweets.
-        """
-        response = await self._client.get(
-            "/v1/twitter/communities/timeline",
-            params={"count": count, "cursor": cursor},
-        )
-        data = [Tweet.model_validate(item) for item in response.get("data", []) or []]
-        return PaginatedResponse(data=data, next_cursor=response.get("next_cursor"))

@@ -46,7 +46,7 @@ class HashtagsClient:
     async def reels(
         self, tag: str, *, amount: int = 20, cursor: str | None = None
     ) -> Paginated[Media]:
-        """Get reels for a hashtag."""
+        """Get reels for a hashtag, in one page (``cursor`` has no effect)."""
         return await _media(self._client, f"/v1/instagram/hashtags/{tag}/reels", amount, cursor)
 
 
@@ -73,9 +73,24 @@ class LocationsClient:
         """Get the most recent media for a location."""
         return await _media(self._client, f"/v1/instagram/locations/{pk}/recent", amount, cursor)
 
-    async def search(self, query: str) -> Paginated[Location]:
-        """Search locations by name."""
-        params: dict[str, Any] = {"query": query}
+    async def search(
+        self,
+        query: str | None = None,
+        *,
+        lat: float | None = None,
+        lng: float | None = None,
+    ) -> Paginated[Location]:
+        """Search the places near a point.
+
+        The places have no ``pk``. The one the other location methods take is
+        ``location.pk`` of a post.
+
+        Args:
+            query: A name. Instagram answers with an empty list for one at present.
+            lat: Latitude of the point.
+            lng: Longitude of the point.
+        """
+        params: dict[str, Any] = {"query": query, "lat": lat, "lng": lng}
         response = await self._client.get("/v1/instagram/locations/search", params=params)
         return Paginated[Location].model_validate(response)
 
@@ -94,12 +109,19 @@ class AudioClient:
     async def media(
         self, audio_id: str, *, amount: int = 20, cursor: str | None = None
     ) -> Paginated[Media]:
-        """Get media that use an audio track."""
+        """Get media that use an audio track (``amount`` has no effect)."""
         return await _media(self._client, f"/v1/instagram/audio/{audio_id}/media", amount, cursor)
 
-    async def trending(self) -> Paginated[Audio]:
-        """Get currently-trending audio tracks."""
-        response = await self._client.get("/v1/instagram/audio/trending")
+    async def trending(self, *, product: str = "feed_post") -> Paginated[Audio]:
+        """Get currently-trending audio tracks.
+
+        Args:
+            product: Where the audio is used: ``"feed_post"``, ``"music_in_feed"``
+                or ``"story_camera_clips_v2"``.
+        """
+        response = await self._client.get(
+            "/v1/instagram/audio/trending", params={"product": product}
+        )
         return Paginated[Audio].model_validate(response)
 
 
