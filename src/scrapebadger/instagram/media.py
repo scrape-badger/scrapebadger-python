@@ -1,7 +1,7 @@
 """Instagram Media API client.
 
 Fetches media details, oEmbed metadata, comments, comment replies, and the
-users who liked a media or a comment.
+users who liked a media.
 """
 
 from __future__ import annotations
@@ -83,10 +83,3 @@ class MediaClient:
             f"/v1/instagram/media/{code}/comments/{comment_id}/replies", params=params
         )
         return Paginated[Comment].model_validate(response)
-
-    async def comment_likers(self, code: str, comment_id: str) -> Paginated[UserShort]:
-        """Get the users who liked a comment."""
-        response = await self._client.get(
-            f"/v1/instagram/media/{code}/comments/{comment_id}/likers"
-        )
-        return Paginated[UserShort].model_validate(response)

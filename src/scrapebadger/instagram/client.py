@@ -23,7 +23,7 @@ class InstagramClient:
     Attributes:
         users: Profiles, posts, reels, followers, stories, highlights.
         media: Media details, comments, replies, likers, oEmbed.
-        search: Users, hashtags, places, top, reels, music, autocomplete.
+        search: Users, hashtags, top, reels, music, autocomplete.
         hashtags: Hashtag info and its top/recent/reels feeds.
         locations: Location info, top/recent feeds, and location search.
         audio: Audio info, its media, and trending audio.

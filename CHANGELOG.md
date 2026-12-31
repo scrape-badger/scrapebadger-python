@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.105.0] - 2027-01-01
+
+### Changed
+- Instagram: `locations.search` takes `lat` and `lng` only, and needs both. Instagram no longer finds places by name.
+
+### Removed
+- Instagram: `search.places`. Its endpoint answers 410 now, because it takes only a name. Use `locations.search(lat=..., lng=...)`.
+- Instagram: `media.comment_likers`. The endpoint behind it is gone. `media.likers` still gives the users who liked a post.
+
 ## [0.104.0] - 2027-01-01
 
 ### Added
