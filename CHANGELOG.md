@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.106.0] - 2027-01-01
+
+### Added
+- eBay item detail (`ebay.items.get_item`): `is_sold`, true when a closed listing carries eBay's "Sold" label rather than "Ended", and `best_offer_accepted`, true when it closed on an accepted Best Offer. Then `price` is the accepted amount and `original_price` the listed price; when `original_price` is `None`, eBay did not publish the amount and `price` is the listed price. (SB-001247)
+
 ## [0.105.0] - 2027-01-01
 
 ### Changed
