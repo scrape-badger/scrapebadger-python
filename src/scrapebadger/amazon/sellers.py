@@ -75,25 +75,44 @@ class SellersClient:
         *,
         domain: str = "com",
         page: int = 1,
+        min_price: float | None = None,
+        max_price: float | None = None,
     ) -> SellerProductsResponse:
         """Get a seller's storefront listings.
+
+        One storefront has at most 170 pages. Read a larger one in price ranges,
+        and drop repeated ASINs: the order can shift between calls. A page past
+        the end has no products and is not billed.
 
         Args:
             seller_id: The seller ID.
             domain: Amazon marketplace domain (e.g. "com", "de"). Defaults to "com".
-            page: Page number (1-indexed). Defaults to 1.
+            page: Page number (1-indexed), up to 170. Defaults to 1.
+            min_price: Lowest price, to the cent, in the marketplace's currency.
+            max_price: Highest price, to the cent, in the marketplace's currency.
 
         Returns:
             Seller products response with result rows and pagination.
 
         Example:
             ```python
-            result = await client.amazon.sellers.products("A2L77EE7U53NWQ", page=2)
-            for p in result.products:
-                print(p.title)
+            page = 1
+            while True:
+                result = await client.amazon.sellers.products(
+                    "A2L77EE7U53NWQ", min_price=10, max_price=15, page=page
+                )
+                for p in result.products:
+                    print(p.asin, p.title)
+                page += 1
+                if not result.products or page > 170:
+                    break
             ```
         """
         params: dict[str, Any] = {"domain": domain, "page": page}
+        if min_price is not None:
+            params["min_price"] = min_price
+        if max_price is not None:
+            params["max_price"] = max_price
         response = await self._client.get(f"/v1/amazon/sellers/{seller_id}/products", params=params)
         return SellerProductsResponse.model_validate(response)
 

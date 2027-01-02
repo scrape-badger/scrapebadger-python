@@ -885,7 +885,15 @@ class TestSellersClient:
         assert isinstance(result, SellerProductsResponse)
         call_args = mock_base_client.get.call_args
         assert call_args[0][0] == "/v1/amazon/sellers/A2L77EE7U53NWQ/products"
-        assert call_args[1]["params"]["page"] == 3
+        assert call_args[1]["params"] == {"domain": "com", "page": 3}
+
+    async def test_products_in_a_price_range(
+        self, sellers_client: SellersClient, mock_base_client: MagicMock
+    ) -> None:
+        mock_base_client.get.return_value = SELLER_PRODUCTS_RESPONSE
+        await sellers_client.products("A2L77EE7U53NWQ", min_price=0, max_price=19.99)
+        params = mock_base_client.get.call_args[1]["params"]
+        assert (params["min_price"], params["max_price"]) == (0, 19.99)
 
     async def test_feedback(
         self, sellers_client: SellersClient, mock_base_client: MagicMock
