@@ -74,6 +74,8 @@ async with ScrapeBadger(api_key="your-key") as client:
     print(f"{profile.seller.name}: {profile.seller.rating}*")
 
     products = await client.amazon.sellers.products("A2L77EE7U53NWQ", page=1)
+    # At most 170 pages: read a larger storefront in price ranges.
+    cheap = await client.amazon.sellers.products("A2L77EE7U53NWQ", max_price=9.99)
     feedback = await client.amazon.sellers.feedback("A2L77EE7U53NWQ")
 ```
 
